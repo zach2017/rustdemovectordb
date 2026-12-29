@@ -73,7 +73,8 @@ async fn health_stats_and_ui_endpoints() {
     assert!(html.contains("rustdemovectordb"));
     assert!(html.contains("cdn.tailwindcss.com"));
     assert!(html.contains("EXPLAINERS"));
-    assert!(html.contains("SCHOOL_GROCERY_DOCS"));
+    assert!(html.contains("static-seed-json"));
+    assert!(html.contains("simHandleRequest"));
     assert!(html.contains("<svg"));
     assert!(!html.contains("src=\"client.js\""));
 

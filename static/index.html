@@ -37,9 +37,9 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
-  <!-- TOP NAVIGATION BAR -->
+  <!-- TOP NAVIGATION BAR (sleek sticky bar) -->
   <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2.5">
       <div class="flex flex-wrap items-center gap-2.5">
         <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-orange-100 text-orange-600 font-bold text-lg">🦀</span>
         <div>
@@ -61,19 +61,41 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5">
+        <!-- LIVE vs OFFLINE SIMULATION MODE SWITCHER -->
+        <div class="inline-flex items-center rounded-lg bg-slate-100 p-0.5 border border-slate-200" role="group" aria-label="Connection Mode">
+          <button
+            type="button"
+            id="modeLiveBtn"
+            onclick="setAppMode(false)"
+            class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-white text-indigo-700 shadow-xs"
+            title="Send requests to the real Rust HTTP server"
+          >
+            🌐 Live Server
+          </button>
+          <button
+            type="button"
+            id="modeSimBtn"
+            onclick="setAppMode(true)"
+            class="px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900"
+            title="Run offline in the browser using embedded static JSON data"
+          >
+            🧪 Simulation
+          </button>
+        </div>
+
+        <div id="serverUrlWrap" class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5">
           <label for="apiBaseInput" class="text-xs font-semibold text-slate-600">Server:</label>
           <input
             id="apiBaseInput"
             type="text"
-            class="bg-transparent text-xs font-mono text-slate-800 w-44 focus:outline-none"
+            class="bg-transparent text-xs font-mono text-slate-800 w-40 focus:outline-none"
             placeholder="http://127.0.0.1:3000"
           />
           <button
             type="button"
-            onclick="refreshStatus()"
+            onclick="tryReconnectLive()"
             class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 px-1 cursor-pointer"
-            title="Reconnect and refresh status"
+            title="Reconnect to live Rust server"
           >
             Ping
           </button>
@@ -87,42 +109,73 @@
         </span>
       </div>
     </div>
+  </header>
 
-    <!-- QUICK DEMO LOADER STRIP -->
-    <div class="bg-gradient-to-r from-indigo-50 via-white to-orange-50 border-t border-slate-200">
-      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
-        <div class="flex flex-wrap items-center gap-2">
-          <span class="font-bold text-slate-700">Quick Start Data:</span>
-          <button
-            type="button"
-            onclick="loadSchoolGroceryDemo()"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-sm transition cursor-pointer"
-          >
-            🏫🛒 Load School &amp; Grocery Store Pack (8 docs)
-          </button>
-          <button
-            type="button"
-            onclick="loadTechDemo()"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-slate-700 font-semibold border border-slate-300 hover:border-orange-400 hover:text-orange-700 transition cursor-pointer"
-          >
-            💻 Load Tech &amp; Policy Pack (5 docs)
-          </button>
-        </div>
-        <div class="flex flex-wrap items-center gap-3 text-slate-600 font-medium">
-          <a href="/docs/how-it-works" target="_blank" class="hover:text-indigo-600 underline decoration-dotted">How It Works</a>
-          <a href="/docs/api-reference" target="_blank" class="hover:text-indigo-600 underline decoration-dotted">API Reference</a>
-          <a href="/docs/rust-guide" target="_blank" class="hover:text-indigo-600 underline decoration-dotted">Rust Guide</a>
-          <button
-            type="button"
-            onclick="openExplainer('raw_json')"
-            class="text-indigo-700 hover:text-indigo-900 font-semibold cursor-pointer"
-          >
-            ? What is JSON/API?
-          </button>
-        </div>
+  <!-- QUICK DEMO LOADER STRIP (scrolls cleanly with page) -->
+  <div class="bg-gradient-to-r from-indigo-50 via-white to-orange-50 border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="font-bold text-slate-700">Quick Start Data:</span>
+        <button
+          type="button"
+          onclick="loadSchoolGroceryDemo()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-sm transition cursor-pointer"
+        >
+          🏫🛒 Load School &amp; Grocery Store Pack (8 docs)
+        </button>
+        <button
+          type="button"
+          onclick="loadTechDemo()"
+          class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-slate-700 font-semibold border border-slate-300 hover:border-orange-400 hover:text-orange-700 transition cursor-pointer"
+        >
+          💻 Load Tech &amp; Policy Pack (5 docs)
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center gap-3 text-slate-600 font-medium">
+        <button
+          type="button"
+          onclick="openStaticJsonModal()"
+          class="text-violet-700 hover:text-violet-900 font-semibold cursor-pointer"
+        >
+          📄 View Static JSON
+        </button>
+        <a href="/docs/how-it-works" target="_blank" class="hover:text-indigo-600 underline decoration-dotted">How It Works</a>
+        <a href="/docs/api-reference" target="_blank" class="hover:text-indigo-600 underline decoration-dotted">API Reference</a>
+        <a href="/docs/rust-guide" target="_blank" class="hover:text-indigo-600 underline decoration-dotted">Rust Guide</a>
+        <button
+          type="button"
+          onclick="openExplainer('raw_json')"
+          class="text-indigo-700 hover:text-indigo-900 font-semibold cursor-pointer"
+        >
+          ? What is JSON/API?
+        </button>
       </div>
     </div>
-  </header>
+  </div>
+
+  <!-- OFFLINE SIMULATION MODE BANNER (scrolls cleanly with page) -->
+  <div id="simModeBanner" class="hidden bg-violet-600 text-white border-b border-violet-500">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="px-2 py-0.5 rounded-full bg-white/20 font-extrabold uppercase tracking-wide">🧪 Offline Simulation Mode</span>
+        <span id="simBannerReason" class="text-violet-100">Running an in-browser VectorDB engine powered by static JSON embedded inside this HTML file — CRUD, chunking, search, check, ask &amp; chat all work with zero server!</span>
+      </div>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="openExplainer('simulation')" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold cursor-pointer">
+          ? How Sim Works
+        </button>
+        <button type="button" onclick="openStaticJsonModal()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold cursor-pointer">
+          📄 Static JSON Data
+        </button>
+        <button type="button" onclick="resetSimulationData()" class="px-2.5 py-1 rounded-lg bg-white/15 hover:bg-white/25 font-bold cursor-pointer">
+          ↺ Reset Sim Data
+        </button>
+        <button type="button" onclick="tryReconnectLive()" class="px-2.5 py-1 rounded-lg bg-white text-violet-700 hover:bg-violet-50 font-extrabold cursor-pointer">
+          🌐 Switch to Live Server
+        </button>
+      </div>
+    </div>
+  </div>
 
   <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-5">
     <!-- LIVE "WHAT JUST HAPPENED?" EXPLAINER BANNER + INTERACTIVE PIPELINE SVG -->
@@ -132,6 +185,7 @@
           <span class="text-base">🔎</span>
           <h2 class="text-sm font-extrabold text-indigo-950">What Just Happened? (Live Pipeline &amp; Step-by-Step Story)</h2>
           <span id="traceMethodBadge" class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-200 text-slate-700">READY</span>
+          <span id="traceModePill" class="hidden px-2 py-0.5 rounded-md text-[11px] font-bold bg-violet-100 text-violet-800 border border-violet-200">🧪 SIMULATED OFFLINE</span>
           <span id="traceStatusBadge" class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-white text-slate-600 border border-slate-200">Waiting for action</span>
           <span id="traceLatency" class="text-xs font-mono text-slate-500"></span>
         </div>
@@ -1258,16 +1312,203 @@
     </div>
   </div>
 
+  <!-- EMBEDDED STATIC JSON VIEWER MODAL -->
+  <div
+    id="staticJsonModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="staticJsonModalTitle"
+    onclick="if (event.target === this) closeStaticJsonModal()"
+  >
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-3xl w-full max-h-[88vh] flex flex-col overflow-hidden">
+      <div class="px-6 py-4 bg-gradient-to-r from-violet-600 to-indigo-600 text-white flex items-center justify-between gap-3">
+        <div>
+          <p class="text-[11px] uppercase tracking-wider font-bold text-violet-200">&lt;script id="static-seed-json" type="application/json"&gt;</p>
+          <h3 id="staticJsonModalTitle" class="text-lg font-extrabold leading-tight">📄 Embedded Static JSON Data (Inside index.html)</h3>
+        </div>
+        <button type="button" onclick="closeStaticJsonModal()" class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center cursor-pointer" aria-label="Close">&times;</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-3 flex-1">
+        <p class="text-xs sm:text-sm text-slate-600">
+          This static JSON is embedded directly inside <code>index.html</code> so <strong>Offline Simulation Mode</strong> works even with no Rust server and no internet connection!
+        </p>
+        <div class="flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Static Seed JSON Payload</span>
+          <button type="button" onclick="copyTextById('staticJsonViewerPre')" class="px-2.5 py-1 rounded-lg bg-slate-200 hover:bg-slate-300 text-slate-800 text-xs font-bold cursor-pointer">Copy JSON</button>
+        </div>
+        <pre id="staticJsonViewerPre" class="bg-slate-900 text-emerald-300 text-xs p-4 rounded-xl overflow-x-auto max-h-[55vh] font-mono leading-relaxed"></pre>
+      </div>
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-between items-center gap-2">
+        <button type="button" onclick="closeStaticJsonModal(); setAppMode(true);" class="px-3.5 py-2 rounded-xl bg-violet-600 text-white text-xs font-bold hover:bg-violet-700 cursor-pointer">
+          🧪 Test with Simulation Mode
+        </button>
+        <button type="button" onclick="closeStaticJsonModal()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-700 cursor-pointer">
+          Close
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- ========================================================= -->
-  <!-- INLINED JAVASCRIPT CLIENT (SINGLE-FILE STATIC BUNDLE)     -->
+  <!-- EMBEDDED STATIC JSON DATASETS FOR OFFLINE SIMULATION      -->
+  <!-- ========================================================= -->
+  <script id="static-seed-json" type="application/json">
+  {
+    "schema_version": 1,
+    "description": "Static JSON knowledge packs embedded directly inside index.html so Offline Simulation Mode works with zero server or network.",
+    "vector_dim": 768,
+    "default_min_score": 0.12,
+    "check_threshold": 0.20,
+    "school_and_grocery": [
+      {
+        "id": "school-homework",
+        "title": "Ms. Rivera's Math Homework Policy",
+        "content": "Math homework is due at the start of homeroom each morning. Always show your step-by-step work for full credit. Late homework turned in within 2 school days earns up to 80% credit, and extra-credit Friday puzzles can add 5 bonus points. Ms. Rivera holds extra help hours every Tuesday and Thursday after school in Room 204.",
+        "metadata": {
+          "category": "school",
+          "location": "Room 204",
+          "tags": ["homework", "math", "late-work", "extra-credit"]
+        }
+      },
+      {
+        "id": "school-cafeteria",
+        "title": "Middle School Cafeteria Menu and Lunch Prices",
+        "content": "Hot school lunch costs $3.50 and includes a main dish, fruit, vegetable, and milk or water. Weekly favorites are Pizza Monday, Taco Tuesday, Pasta Wednesday, Grilled Cheese Thursday, and Popcorn Chicken Friday. A nut-free table is always reserved near the north windows, and parents can reload student lunch accounts online.",
+        "metadata": {
+          "category": "school",
+          "location": "Cafeteria",
+          "tags": ["lunch", "cafeteria", "prices", "food", "allergies"]
+        }
+      },
+      {
+        "id": "school-library",
+        "title": "Oakwood Middle School Library Borrowing Rules",
+        "content": "Students may borrow up to 3 library books at a time for 14 days and renew each book once unless another student is on the waitlist. The school library does not charge money for late fines, but overdue books must be returned before checking out new ones. Quiet study tables are open from 7:30 AM to 4:00 PM.",
+        "metadata": {
+          "category": "school",
+          "location": "Library",
+          "tags": ["library", "books", "borrowing", "overdue", "hours"]
+        }
+      },
+      {
+        "id": "school-fieldtrip",
+        "title": "Science Museum Field Trip Guide",
+        "content": "The 7th-grade Science Museum field trip is next Friday. The field trip costs $12 for the bus fee, and students must hand in a signed permission slip by Thursday afternoon. School buses depart at 8:15 AM sharp from the main flagpole and return at 2:45 PM. Bring a labeled sack lunch, a water bottle, and comfortable sneakers for walking.",
+        "metadata": {
+          "category": "school",
+          "location": "Main Flagpole",
+          "tags": ["field-trip", "science", "bus", "permission", "cost"]
+        }
+      },
+      {
+        "id": "grocery-aisles",
+        "title": "FreshMart Grocery Store Aisle Directory",
+        "content": "FreshMart organizes groceries into easy-to-find aisles: Aisle 1 has Fresh Produce (apples, bananas, carrots, and spinach), Aisle 3 has Breakfast and Cereal (oatmeal, cereal boxes, and pancake mix), Aisle 5 has Pasta and Tomato Sauce, Aisle 8 has Dairy and Eggs (milk, yogurt, butter, and cheddar cheese), and the Back Wall Bakery sells fresh sourdough bread and birthday cakes.",
+        "metadata": {
+          "category": "grocery",
+          "store": "FreshMart",
+          "tags": ["aisles", "milk", "yogurt", "cereal", "produce", "bakery"]
+        }
+      },
+      {
+        "id": "grocery-coupons",
+        "title": "FreshMart Weekly Deals, Coupons, and Rewards",
+        "content": "FreshMart Rewards members save 10% on all fresh produce every Wednesday just by scanning their phone number at checkout. Digital coupons can be clipped in the FreshMart app and stack with store sales. Buy-one-get-one-free cereal deals apply automatically at the register without needing a paper coupon.",
+        "metadata": {
+          "category": "grocery",
+          "store": "FreshMart",
+          "tags": ["coupons", "discounts", "rewards", "produce", "cereal"]
+        }
+      },
+      {
+        "id": "grocery-returns",
+        "title": "FreshMart Return and Freshness Guarantee",
+        "content": "Customers can return unopened grocery items with a receipt within 14 days for a full refund or exchange at the Customer Service Desk. Under the Freshness Guarantee, spoiled fruit, vegetables, or dairy products are replaced for free even without a paper receipt if the purchase was linked to your Rewards account.",
+        "metadata": {
+          "category": "grocery",
+          "store": "FreshMart",
+          "tags": ["returns", "refund", "receipt", "freshness", "produce"]
+        }
+      },
+      {
+        "id": "grocery-hours",
+        "title": "FreshMart Store Hours and Curbside Pickup",
+        "content": "FreshMart Grocery Store is open every day from 7:00 AM to 10:00 PM. Curbside grocery pickup is free on orders over $35 (otherwise a $4.95 fee) and orders are usually packed and ready in 2 hours. The in-store pharmacy is open Monday through Saturday from 9:00 AM to 7:00 PM.",
+        "metadata": {
+          "category": "grocery",
+          "store": "FreshMart",
+          "tags": ["hours", "pickup", "curbside", "delivery", "pharmacy"]
+        }
+      }
+    ],
+    "tech_and_policy": [
+      {
+        "id": "policy-refund",
+        "title": "Customer Refund Policy",
+        "content": "Customers may request a full refund within 30 days of purchase by emailing billing@example.com with their order number. Refunds are processed back to the original payment method within 5 business days.",
+        "metadata": {
+          "category": "policy",
+          "tags": ["refund", "billing", "returns"]
+        }
+      },
+      {
+        "id": "plan-pro",
+        "title": "Pro Plan Pricing and Features",
+        "content": "The Pro plan costs $29 per month per user when billed monthly, or $290 per year. It includes unlimited vector collections, SSO login via SAML 2.0, automated daily backups, and priority email support with a 4-hour response SLA.",
+        "metadata": {
+          "category": "billing",
+          "tags": ["pricing", "pro", "sso", "sla"]
+        }
+      },
+      {
+        "id": "eng-rust-ownership",
+        "title": "Rust Ownership, Borrowing, and Memory Safety",
+        "content": "Rust guarantees memory safety at compile time without a garbage collector using ownership, borrowing, and lifetimes. Every value has one owner, and references prevent data races.",
+        "metadata": {
+          "category": "engineering",
+          "tags": ["rust", "memory-safety", "ownership"]
+        }
+      },
+      {
+        "id": "eng-rag-architecture",
+        "title": "How Vector Databases Power RAG Chatbots",
+        "content": "Retrieval-Augmented Generation (RAG) embeds a user question into a vector, retrieves the closest matching document chunks via cosine similarity, and passes those verified excerpts to an LLM to prevent hallucinations.",
+        "metadata": {
+          "category": "engineering",
+          "tags": ["rag", "llm", "chatbot", "vectordb"]
+        }
+      },
+      {
+        "id": "policy-security-keys",
+        "title": "API Key Rotation and Secrets Policy",
+        "content": "Production API keys must be rotated at least every 90 days and stored in a secret manager or environment variables. Never commit API keys or customer PII to git repositories.",
+        "metadata": {
+          "category": "policy",
+          "tags": ["security", "api-keys", "rotation"]
+        }
+      }
+    ]
+  }
+  </script>
+
+  <!-- ========================================================= -->
+  <!-- INLINED JAVASCRIPT CLIENT + OFFLINE VECTORDB SIMULATOR    -->
   <!-- ========================================================= -->
   <script>
     'use strict';
 
     // =========================================================================
-    // 1. STATE & CONFIGURATION
+    // 1. STATE, STATIC JSON DATA LOADER & MODE CONFIGURATION
     // =========================================================================
 
+    const STATIC_SEED_DATA = JSON.parse(
+      document.getElementById('static-seed-json').textContent
+    );
+    const SCHOOL_GROCERY_DOCS = STATIC_SEED_DATA.school_and_grocery;
+    const TECH_POLICY_DOCS = STATIC_SEED_DATA.tech_and_policy;
+
+    let simulationMode = false;
     let activeChatSessionId = null;
     let rawBlockCounter = 0;
 
@@ -1282,6 +1523,799 @@
       const input = document.getElementById('apiBaseInput');
       const val = (input ? input.value : '').trim().replace(/\/+$/, '');
       return val || defaultApiBase();
+    }
+
+    // =========================================================================
+    // 1B. IN-BROWSER OFFLINE VECTORDB SIMULATOR (MIRRORS RUST ENGINE)
+    // =========================================================================
+
+    const SIM_STOP_WORDS = new Set([
+      'a', 'about', 'above', 'after', 'again', 'all', 'also', 'am', 'an', 'and', 'any', 'are',
+      'as', 'at', 'be', 'because', 'been', 'before', 'being', 'between', 'both', 'but', 'by',
+      'can', 'could', 'did', 'do', 'does', 'doing', 'down', 'during', 'each', 'few', 'for',
+      'from', 'further', 'get', 'got', 'had', 'has', 'have', 'having', 'he', 'her', 'here',
+      'hers', 'him', 'his', 'how', 'if', 'in', 'into', 'is', 'it', 'its', 'just', 'may', 'me',
+      'might', 'more', 'most', 'much', 'my', 'no', 'nor', 'not', 'now', 'of', 'off', 'on',
+      'once', 'only', 'or', 'other', 'our', 'out', 'over', 'own', 'please', 'same', 'she',
+      'should', 'so', 'some', 'such', 'tell', 'than', 'that', 'the', 'their', 'them', 'then',
+      'there', 'these', 'they', 'this', 'those', 'through', 'to', 'too', 'under', 'until', 'up',
+      'very', 'was', 'we', 'were', 'what', 'when', 'where', 'which', 'while', 'who', 'whom',
+      'why', 'will', 'with', 'would', 'you', 'your'
+    ]);
+
+    function simLightStem(word) {
+      if (word.length <= 3) return word;
+      const suffixes = [
+        'ation', 'ition', 'ment', 'ness', 'able', 'ible', 'ings', 'ing',
+        'ies', 'ied', 'ers', 'est', 'ed', 'es', 'ly', 's'
+      ];
+      for (const suf of suffixes) {
+        if (word.endsWith(suf) && word.length - suf.length >= 3) {
+          return word.slice(0, word.length - suf.length);
+        }
+      }
+      return word;
+    }
+
+    function simExtractKeywords(text) {
+      const raw = String(text || '')
+        .toLowerCase()
+        .split(/[^a-z0-9]+/i)
+        .filter(Boolean);
+      const filtered = raw.filter((t) => t.length >= 2 && !SIM_STOP_WORDS.has(t));
+      return filtered.length > 0 ? filtered : raw;
+    }
+
+    function simFnv1a32(str, seed) {
+      let h = seed >>> 0;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193) >>> 0;
+      }
+      return h >>> 0;
+    }
+
+    function simNormalize(vec) {
+      let sumSq = 0;
+      for (let i = 0; i < vec.length; i++) sumSq += vec[i] * vec[i];
+      const norm = Math.sqrt(sumSq);
+      if (norm > 1e-7) {
+        for (let i = 0; i < vec.length; i++) vec[i] /= norm;
+      }
+      return vec;
+    }
+
+    function simEmbed(text, dims = 768) {
+      const vector = new Array(dims).fill(0);
+      const tokens = simExtractKeywords(text);
+      if (tokens.length === 0) return vector;
+
+      const counts = new Map();
+      const addFeature = (feat, baseWeight) => {
+        const cur = counts.get(feat);
+        if (cur) cur.count += 1;
+        else counts.set(feat, { baseWeight, count: 1 });
+      };
+
+      for (const tok of tokens) {
+        addFeature(`w:${tok}`, 2.5);
+        addFeature(`s:${simLightStem(tok)}`, 2.0);
+        if (tok.length >= 4) {
+          for (let i = 0; i <= tok.length - 4; i++) {
+            addFeature(`c:${tok.slice(i, i + 4)}`, 0.45);
+          }
+        }
+      }
+      for (let i = 0; i + 1 < tokens.length; i++) {
+        addFeature(`b:${simLightStem(tokens[i])}_${simLightStem(tokens[i + 1])}`, 1.8);
+      }
+
+      const projections = [
+        [0x811c9dc5, 0x9e3779b9],
+        [0x27d4eb2d, 0x165667b1]
+      ];
+      const scale = Math.SQRT1_2;
+
+      for (const [feat, info] of counts.entries()) {
+        const weight = info.baseWeight * (1 + Math.log(info.count)) * scale;
+        for (const [bSeed, sSeed] of projections) {
+          const idx = simFnv1a32(feat, bSeed) % dims;
+          const sign = (simFnv1a32(feat, sSeed) & 1) === 0 ? 1 : -1;
+          vector[idx] += sign * weight;
+        }
+      }
+
+      return simNormalize(vector);
+    }
+
+    function simCosine(a, b) {
+      if (!a || !b || a.length !== b.length || a.length === 0) return 0;
+      let dot = 0;
+      let na = 0;
+      let nb = 0;
+      for (let i = 0; i < a.length; i++) {
+        dot += a[i] * b[i];
+        na += a[i] * a[i];
+        nb += b[i] * b[i];
+      }
+      const denom = Math.sqrt(na) * Math.sqrt(nb);
+      if (denom <= 1e-7) return 0;
+      return Math.max(-1, Math.min(1, dot / denom));
+    }
+
+    function simMatchedTerms(query, docText) {
+      const qStems = new Set(simExtractKeywords(query).map(simLightStem));
+      const matched = new Set();
+      for (const tok of simExtractKeywords(docText)) {
+        if (qStems.has(simLightStem(tok))) matched.add(tok);
+      }
+      return Array.from(matched).sort();
+    }
+
+    function simChunkText(text, chunkSize = 400, chunkOverlap = 80) {
+      const trimmed = String(text || '').trim();
+      if (!trimmed) return [];
+      const maxChars = Math.max(50, chunkSize);
+      const overlap = Math.min(Math.floor(maxChars / 2), Math.max(0, chunkOverlap));
+      if (trimmed.length <= maxChars) return [trimmed];
+
+      const chunks = [];
+      let start = 0;
+      while (start < trimmed.length) {
+        const rawEnd = Math.min(trimmed.length, start + maxChars);
+        let end = rawEnd;
+        if (rawEnd < trimmed.length) {
+          const slice = trimmed.slice(start, rawEnd);
+          const half = Math.floor(slice.length / 2);
+          let chosen = -1;
+          const para = slice.lastIndexOf('\n\n');
+          if (para >= half) chosen = para;
+          if (chosen === -1) {
+            for (const m of ['. ', '! ', '? ', '.\n', '!\n', '?\n']) {
+              const p = slice.lastIndexOf(m);
+              if (p >= half && p + 1 > chosen) chosen = p + 1;
+            }
+          }
+          if (chosen === -1) {
+            const sp = slice.lastIndexOf(' ');
+            if (sp >= half) chosen = sp;
+          }
+          if (chosen > 0) end = start + chosen;
+        }
+        const piece = trimmed.slice(start, end).trim();
+        if (piece) chunks.push(piece);
+        if (end >= trimmed.length) break;
+        let nextStart = Math.max(start + 1, end - overlap);
+        while (nextStart < trimmed.length && /\s/.test(trimmed[nextStart])) nextStart += 1;
+        start = nextStart;
+      }
+      return chunks;
+    }
+
+    function simJsonValuesMatch(actual, expected) {
+      if (typeof actual === 'string' && typeof expected === 'string') {
+        return actual.toLowerCase() === expected.toLowerCase();
+      }
+      return JSON.stringify(actual) === JSON.stringify(expected);
+    }
+
+    function simMatchesFilter(metadata, filter) {
+      if (!filter || typeof filter !== 'object') return true;
+      for (const [k, expected] of Object.entries(filter)) {
+        if (!(k in metadata)) return false;
+        const actual = metadata[k];
+        if (simJsonValuesMatch(actual, expected)) continue;
+        if (Array.isArray(actual) && actual.some((item) => simJsonValuesMatch(item, expected))) {
+          continue;
+        }
+        return false;
+      }
+      return true;
+    }
+
+    function simSplitSentences(text) {
+      const parts = String(text || '')
+        .split(/\n+/)
+        .flatMap((line) => line.split(/(?<=[.!?])\s+/))
+        .map((s) => s.trim())
+        .filter(Boolean);
+      return parts.length ? parts : [String(text || '').trim()];
+    }
+
+    function simClassifyConfidence(score) {
+      if (score >= 0.38) return 'high';
+      if (score >= 0.2) return 'medium';
+      if (score >= 0.12) return 'low';
+      return 'none';
+    }
+
+    function simRoundScore(score) {
+      return Math.round(score * 10000) / 10000;
+    }
+
+    function simUuid() {
+      if (window.crypto && typeof window.crypto.randomUUID === 'function') {
+        return window.crypto.randomUUID();
+      }
+      return 'sim-' + Math.random().toString(16).slice(2, 10) + '-' + Date.now().toString(16);
+    }
+
+    const simDb = {
+      dimensions: STATIC_SEED_DATA.vector_dim || 768,
+      defaultMinScore: STATIC_SEED_DATA.default_min_score || 0.12,
+      checkThreshold: STATIC_SEED_DATA.check_threshold || 0.2,
+      documents: new Map(),
+      sessions: new Map(),
+      initialized: false,
+
+      ensureSeeded() {
+        if (!this.initialized) {
+          this.resetToStaticSeed();
+        }
+      },
+
+      resetToStaticSeed() {
+        this.documents.clear();
+        this.sessions.clear();
+        for (const doc of SCHOOL_GROCERY_DOCS) {
+          this.upsertOne(doc);
+        }
+        this.initialized = true;
+      },
+
+      summaryOf(doc) {
+        return {
+          id: doc.id,
+          ...(doc.title ? { title: doc.title } : {}),
+          content: doc.content,
+          metadata: doc.metadata,
+          dimensions: doc.embedding.length,
+          created_at: doc.created_at,
+          updated_at: doc.updated_at
+        };
+      },
+
+      upsertOne(req) {
+        const content = String(req?.content || '').trim();
+        if (!content) {
+          return { err: { status: 400, code: 'BAD_REQUEST', message: "document 'content' must not be empty" } };
+        }
+        const id = req?.id && String(req.id).trim() ? String(req.id).trim() : simUuid();
+        const title = req?.title && String(req.title).trim() ? String(req.title).trim() : undefined;
+        const metadata = req?.metadata && typeof req.metadata === 'object' ? structuredClone(req.metadata) : {};
+        let embedding;
+        if (Array.isArray(req?.embedding)) {
+          if (req.embedding.length !== this.dimensions) {
+            return {
+              err: {
+                status: 400,
+                code: 'DIMENSION_MISMATCH',
+                message: `Embedding dimension mismatch: expected ${this.dimensions}, got ${req.embedding.length}`
+              }
+            };
+          }
+          embedding = simNormalize(req.embedding.slice());
+        } else {
+          const combined = title ? `${title}\n${content}` : content;
+          embedding = simEmbed(combined, this.dimensions);
+        }
+
+        const now = Math.floor(Date.now() / 1000);
+        const existing = this.documents.get(id);
+        const doc = {
+          id,
+          ...(title ? { title } : {}),
+          content,
+          metadata,
+          embedding,
+          created_at: existing ? existing.created_at : now,
+          updated_at: now
+        };
+        this.documents.set(id, doc);
+        return { doc, updated: Boolean(existing) };
+      },
+
+      search(req) {
+        const queryText = req?.query && String(req.query).trim() ? String(req.query).trim() : null;
+        let queryVec;
+        if (Array.isArray(req?.embedding)) {
+          if (req.embedding.length !== this.dimensions) {
+            return {
+              err: {
+                status: 400,
+                code: 'DIMENSION_MISMATCH',
+                message: `Embedding dimension mismatch: expected ${this.dimensions}, got ${req.embedding.length}`
+              }
+            };
+          }
+          queryVec = simNormalize(req.embedding.slice());
+        } else if (queryText) {
+          queryVec = simEmbed(queryText, this.dimensions);
+        } else {
+          return { err: { status: 400, code: 'BAD_REQUEST', message: "either 'query' or 'embedding' must be provided" } };
+        }
+
+        const topK = Math.max(1, Math.min(100, Number(req?.top_k) || 5));
+        const minScore = typeof req?.min_score === 'number' ? req.min_score : this.defaultMinScore;
+        const filter = req?.filter || {};
+
+        let totalSearched = 0;
+        const hits = [];
+        for (const doc of this.documents.values()) {
+          if (!simMatchesFilter(doc.metadata, filter)) continue;
+          totalSearched += 1;
+          const score = simCosine(queryVec, doc.embedding);
+          if (score >= minScore) {
+            const searchable = doc.title ? `${doc.title}\n${doc.content}` : doc.content;
+            hits.push({
+              document: this.summaryOf(doc),
+              score: simRoundScore(score),
+              matched_terms: queryText ? simMatchedTerms(queryText, searchable) : []
+            });
+          }
+        }
+        hits.sort((a, b) => b.score - a.score || a.document.id.localeCompare(b.document.id));
+        return {
+          data: {
+            ...(queryText ? { query: queryText } : {}),
+            total_searched: totalSearched,
+            hits: hits.slice(0, topK)
+          }
+        };
+      },
+
+      check(req) {
+        const requestText = String(req?.request || '').trim();
+        if (!requestText) {
+          return { err: { status: 400, code: 'BAD_REQUEST', message: "'request' must not be empty" } };
+        }
+        const threshold = Math.max(0, Math.min(1, typeof req?.threshold === 'number' ? req.threshold : this.checkThreshold));
+        const topK = Math.max(1, Math.min(20, Number(req?.top_k) || 3));
+        const sRes = this.search({ query: requestText, top_k: topK, min_score: 0.0, filter: req?.filter || {} });
+        if (sRes.err) return sRes;
+
+        const bestScore = sRes.data.hits.length ? sRes.data.hits[0].score : 0;
+        const uncertainFloor = Math.max(0.08, threshold * 0.65);
+        const displayFloor = Math.max(0.05, threshold * 0.5);
+        const matches = sRes.data.hits.filter((h) => h.score >= displayFloor);
+
+        let matched = false;
+        let status = 'unmatched';
+        let recommendation =
+          'No sufficiently similar documents found in the database. Load relevant knowledge or return an out-of-scope reply.';
+        if (bestScore >= threshold) {
+          matched = true;
+          status = 'matched';
+          recommendation =
+            'Request matches loaded knowledge base entries. Safe to answer directly from these sources or serve a cached response.';
+        } else if (bestScore >= uncertainFloor) {
+          status = 'uncertain';
+          recommendation =
+            'Borderline match found below the strict threshold. Review the candidate sources or forward with retrieved context to an LLM.';
+        }
+
+        return {
+          data: {
+            request: requestText,
+            matched,
+            status,
+            confidence: simClassifyConfidence(bestScore),
+            recommendation,
+            best_score: bestScore,
+            threshold,
+            matches
+          }
+        };
+      },
+
+      buildRagPrompt(question, sources) {
+        let p =
+          "System: Answer the user's question using ONLY the provided knowledge base context. Cite source numbers like [Source 1]. If the context does not contain the answer, say so honestly.\n\n";
+        if (!sources.length) {
+          p += 'Context:\n(No relevant documents found in the vector database.)\n\n';
+        } else {
+          p += 'Context:\n';
+          sources.forEach((src, i) => {
+            p += `[Source ${i + 1}] ${src.title || src.id} (id=${src.id}, score=${src.score.toFixed(3)}): ${src.excerpt}\n`;
+          });
+          p += '\n';
+        }
+        return `${p}Question: ${question}\nAnswer:`;
+      },
+
+      ask(req, focusQuery = null) {
+        const question = String(req?.question || '').trim();
+        if (!question) {
+          return { err: { status: 400, code: 'BAD_REQUEST', message: "'question' must not be empty" } };
+        }
+        const minScore = typeof req?.min_score === 'number' ? req.min_score : this.defaultMinScore;
+        const topK = Math.max(1, Math.min(10, Number(req?.top_k) || 3));
+        const includePrompt = req?.include_rag_prompt !== false;
+        const sRes = this.search({ query: question, top_k: topK, min_score: minScore, filter: req?.filter || {} });
+        if (sRes.err) return sRes;
+
+        const hits = sRes.data.hits;
+        if (hits.length === 0) {
+          const out = {
+            question,
+            answer: 'I do not have enough information in the loaded documents to answer that question reliably.',
+            grounded: false,
+            confidence: 'none',
+            best_score: 0.0,
+            sources: []
+          };
+          if (includePrompt) out.rag_prompt = this.buildRagPrompt(question, []);
+          return { data: out };
+        }
+
+        const bestScore = hits[0].score;
+        const sentenceQuery =
+          focusQuery && String(focusQuery).trim() && simExtractKeywords(focusQuery).length > 0
+            ? String(focusQuery).trim()
+            : question;
+        const qVec = simEmbed(sentenceQuery, this.dimensions);
+        const qStems = new Set(simExtractKeywords(sentenceQuery).map(simLightStem));
+
+        const ranked = [];
+        const sources = [];
+
+        hits.forEach((hit, hitRank) => {
+          const sentences = simSplitSentences(hit.document.content);
+          let bestForDoc = null;
+          for (const sentence of sentences) {
+            const sVec = simEmbed(sentence, this.dimensions);
+            const vecSim = simCosine(qVec, sVec);
+            const sStems = new Set(simExtractKeywords(sentence).map(simLightStem));
+            let overlapCount = 0;
+            qStems.forEach((st) => {
+              if (sStems.has(st)) overlapCount += 1;
+            });
+            const overlap = qStems.size ? overlapCount / qStems.size : 0;
+            const combined = 0.5 * vecSim + 0.3 * overlap + 0.2 * hit.score + (hitRank === 0 ? 0.05 : 0);
+            if (!bestForDoc || combined > bestForDoc.score) {
+              bestForDoc = { score: combined, text: sentence };
+            }
+            ranked.push({ score: combined, text: sentence, docRank: hitRank });
+          }
+          sources.push({
+            id: hit.document.id,
+            ...(hit.document.title ? { title: hit.document.title } : {}),
+            score: hit.score,
+            excerpt: bestForDoc ? bestForDoc.text : hit.document.content.slice(0, 240),
+            metadata: hit.document.metadata
+          });
+        });
+
+        ranked.sort((a, b) => b.score - a.score || a.docRank - b.docRank);
+        const cutoff = ranked[0].score * 0.72;
+        const chosen = [];
+        const seen = new Set();
+        for (const c of ranked) {
+          if (chosen.length >= 3) break;
+          if (chosen.length > 0 && c.score < cutoff) break;
+          const fp = c.text.toLowerCase();
+          if (!seen.has(fp)) {
+            seen.add(fp);
+            chosen.push(c.text);
+          }
+        }
+
+        const out = {
+          question,
+          answer: chosen.join(' ') || hits[0].document.content,
+          grounded: true,
+          confidence: simClassifyConfidence(bestScore),
+          best_score: bestScore,
+          sources
+        };
+        if (includePrompt) out.rag_prompt = this.buildRagPrompt(question, sources);
+        return { data: out };
+      },
+
+      chat(req) {
+        const userMsg = String(req?.message || '').trim();
+        if (!userMsg) {
+          return { err: { status: 400, code: 'BAD_REQUEST', message: "'message' must not be empty" } };
+        }
+        const sessionId =
+          req?.session_id && String(req.session_id).trim() ? String(req.session_id).trim() : simUuid();
+        const prior = Array.isArray(req?.history)
+          ? req.history.slice()
+          : (this.sessions.get(sessionId) || []).slice();
+
+        const prevUser = [...prior].reverse().find((m) => m.role === 'user' && m.content && m.content.trim());
+        const cueWords = new Set(['it', 'its', 'they', 'them', 'that', 'this', 'those', 'more', 'else', 'also']);
+        const hasCue = userMsg
+          .toLowerCase()
+          .split(/[^a-z0-9]+/)
+          .some((w) => cueWords.has(w));
+        const effectiveQuery =
+          prevUser && (simExtractKeywords(userMsg).length <= 3 || hasCue)
+            ? `${prevUser.content.trim()} ${userMsg}`
+            : userMsg;
+
+        const focusOverride = effectiveQuery !== userMsg ? userMsg : null;
+        const qaRes = this.ask(
+          {
+            question: effectiveQuery,
+            top_k: req?.top_k,
+            min_score: req?.min_score,
+            filter: req?.filter || {},
+            include_rag_prompt: false
+          },
+          focusOverride
+        );
+        if (qaRes.err) return qaRes;
+
+        const history = this.sessions.get(sessionId) || prior.slice();
+        history.push({ role: 'user', content: userMsg });
+        history.push({ role: 'assistant', content: qaRes.data.answer });
+        if (history.length > 20) history.splice(0, history.length - 20);
+        this.sessions.set(sessionId, history);
+
+        return {
+          data: {
+            session_id: sessionId,
+            reply: qaRes.data.answer,
+            grounded: qaRes.data.grounded,
+            confidence: qaRes.data.confidence,
+            effective_query: effectiveQuery,
+            sources: qaRes.data.sources,
+            history_length: history.length
+          }
+        };
+      }
+    };
+
+    function simHandleRequest(method, rawPath, payload) {
+      simDb.ensureSeeded();
+      const [pathname, queryStr] = rawPath.split('?');
+      const params = new URLSearchParams(queryStr || '');
+      const errResp = (err) => ({
+        ok: false,
+        status: err.status || 400,
+        data: { error: { code: err.code || 'BAD_REQUEST', message: err.message } }
+      });
+
+      if (method === 'GET' && pathname === '/health') {
+        return {
+          ok: true,
+          status: 200,
+          data: {
+            status: 'ok',
+            service: 'rustdemovectordb (browser-simulation)',
+            version: '0.1.0-sim',
+            document_count: simDb.documents.size,
+            dimensions: simDb.dimensions,
+            storage: 'browser-memory (static JSON seed)'
+          }
+        };
+      }
+
+      if (method === 'GET' && pathname === '/stats') {
+        const categories = {};
+        for (const doc of simDb.documents.values()) {
+          const cat = typeof doc.metadata?.category === 'string' ? doc.metadata.category : 'uncategorized';
+          categories[cat] = (categories[cat] || 0) + 1;
+        }
+        return {
+          ok: true,
+          status: 200,
+          data: {
+            document_count: simDb.documents.size,
+            dimensions: simDb.dimensions,
+            vector_memory_bytes: simDb.documents.size * simDb.dimensions * 4,
+            categories,
+            active_chat_sessions: simDb.sessions.size,
+            storage: 'browser-memory (static JSON seed)'
+          }
+        };
+      }
+
+      if (method === 'GET' && pathname === '/documents') {
+        const category = params.get('category');
+        const offset = Math.max(0, parseInt(params.get('offset') || '0', 10) || 0);
+        const limit = Math.max(1, Math.min(500, parseInt(params.get('limit') || '50', 10) || 50));
+        const all = Array.from(simDb.documents.values())
+          .sort((a, b) => a.id.localeCompare(b.id))
+          .filter((doc) => !category || String(doc.metadata?.category || '').toLowerCase() === category.toLowerCase());
+        return {
+          ok: true,
+          status: 200,
+          data: {
+            total: all.length,
+            offset,
+            limit,
+            documents: all.slice(offset, offset + limit).map((d) => simDb.summaryOf(d))
+          }
+        };
+      }
+
+      if (method === 'POST' && pathname === '/documents') {
+        const res = simDb.upsertOne(payload);
+        if (res.err) return errResp(res.err);
+        return {
+          ok: true,
+          status: res.updated ? 200 : 201,
+          data: { updated: res.updated, document: simDb.summaryOf(res.doc) }
+        };
+      }
+
+      if (method === 'POST' && pathname === '/documents/batch') {
+        const docs = payload?.documents;
+        if (!Array.isArray(docs) || docs.length === 0) {
+          return errResp({ status: 400, code: 'BAD_REQUEST', message: 'documents array must not be empty' });
+        }
+        let inserted = 0;
+        let updated = 0;
+        const ids = [];
+        for (const item of docs) {
+          const res = simDb.upsertOne(item);
+          if (res.err) return errResp(res.err);
+          if (res.updated) updated += 1;
+          else inserted += 1;
+          ids.push(res.doc.id);
+        }
+        return { ok: true, status: 201, data: { inserted, updated, ids } };
+      }
+
+      if (method === 'POST' && pathname === '/documents/ingest') {
+        const content = String(payload?.content || '').trim();
+        if (!content) {
+          return errResp({ status: 400, code: 'BAD_REQUEST', message: 'document content must not be empty' });
+        }
+        const parentId = payload?.id_prefix && String(payload.id_prefix).trim() ? String(payload.id_prefix).trim() : simUuid();
+        const chunks = simChunkText(content, payload?.chunk_size || 400, payload?.chunk_overlap ?? 80);
+        const ids = [];
+        chunks.forEach((chunkContent, idx) => {
+          const meta = {
+            ...(payload?.metadata || {}),
+            parent_id: parentId,
+            chunk_index: idx,
+            chunk_total: chunks.length
+          };
+          const res = simDb.upsertOne({
+            id: `${parentId}#chunk-${idx}`,
+            title: payload?.title,
+            content: chunkContent,
+            metadata: meta
+          });
+          if (!res.err) ids.push(res.doc.id);
+        });
+        return {
+          ok: true,
+          status: 201,
+          data: { parent_id: parentId, chunks_created: ids.length, chunk_ids: ids }
+        };
+      }
+
+      if (pathname.startsWith('/documents/')) {
+        const id = decodeURIComponent(pathname.slice('/documents/'.length));
+        if (method === 'GET') {
+          const doc = simDb.documents.get(id);
+          if (!doc) return errResp({ status: 404, code: 'NOT_FOUND', message: `document '${id}' was not found` });
+          const includeEmb = params.get('include_embedding') === 'true';
+          return {
+            ok: true,
+            status: 200,
+            data: includeEmb ? structuredClone(doc) : simDb.summaryOf(doc)
+          };
+        }
+        if (method === 'PUT') {
+          const res = simDb.upsertOne({ ...(payload || {}), id });
+          if (res.err) return errResp(res.err);
+          return {
+            ok: true,
+            status: res.updated ? 200 : 201,
+            data: { updated: res.updated, document: simDb.summaryOf(res.doc) }
+          };
+        }
+        if (method === 'DELETE') {
+          if (!simDb.documents.has(id)) {
+            return errResp({ status: 404, code: 'NOT_FOUND', message: `document '${id}' was not found` });
+          }
+          simDb.documents.delete(id);
+          return { ok: true, status: 200, data: { deleted: true, id } };
+        }
+      }
+
+      if (method === 'POST' && pathname === '/search') {
+        const res = simDb.search(payload);
+        return res.err ? errResp(res.err) : { ok: true, status: 200, data: res.data };
+      }
+
+      if (method === 'POST' && pathname === '/check') {
+        const res = simDb.check(payload);
+        return res.err ? errResp(res.err) : { ok: true, status: 200, data: res.data };
+      }
+
+      if (method === 'POST' && pathname === '/ask') {
+        const res = simDb.ask(payload);
+        return res.err ? errResp(res.err) : { ok: true, status: 200, data: res.data };
+      }
+
+      if (method === 'POST' && pathname === '/chat') {
+        const res = simDb.chat(payload);
+        return res.err ? errResp(res.err) : { ok: true, status: 200, data: res.data };
+      }
+
+      if (method === 'DELETE' && pathname.startsWith('/chat/')) {
+        const sessionId = decodeURIComponent(pathname.slice('/chat/'.length));
+        if (!simDb.sessions.has(sessionId)) {
+          return errResp({ status: 404, code: 'NOT_FOUND', message: `chat session '${sessionId}' was not found` });
+        }
+        simDb.sessions.delete(sessionId);
+        return { ok: true, status: 200, data: { deleted: true, session_id: sessionId } };
+      }
+
+      return errResp({ status: 404, code: 'NOT_FOUND', message: `Unsupported simulated route: ${method} ${pathname}` });
+    }
+
+    function openStaticJsonModal() {
+      const pre = document.getElementById('staticJsonViewerPre');
+      if (pre) pre.textContent = JSON.stringify(STATIC_SEED_DATA, null, 2);
+      document.getElementById('staticJsonModal').classList.remove('hidden');
+    }
+
+    function closeStaticJsonModal() {
+      document.getElementById('staticJsonModal').classList.add('hidden');
+    }
+
+    function updateModeUi(reason) {
+      const liveBtn = document.getElementById('modeLiveBtn');
+      const simBtn = document.getElementById('modeSimBtn');
+      const banner = document.getElementById('simModeBanner');
+      const reasonEl = document.getElementById('simBannerReason');
+
+      if (simulationMode) {
+        liveBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        simBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-violet-600 text-white shadow-xs';
+        banner.classList.remove('hidden');
+        if (reason && reasonEl) reasonEl.textContent = reason;
+      } else {
+        liveBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer bg-white text-indigo-700 shadow-xs';
+        simBtn.className = 'px-2.5 py-1 rounded-md text-xs font-bold transition cursor-pointer text-slate-600 hover:text-slate-900';
+        banner.classList.add('hidden');
+      }
+    }
+
+    async function setAppMode(useSim, reason) {
+      simulationMode = Boolean(useSim);
+      activeChatSessionId = null;
+      if (simulationMode) {
+        simDb.ensureSeeded();
+      }
+      updateModeUi(
+        reason ||
+          'Running an in-browser VectorDB engine powered by static JSON embedded inside this HTML file — CRUD, chunking, search, check, ask & chat all work with zero server!'
+      );
+      await refreshStatus();
+      await loadDocuments(true);
+    }
+
+    async function resetSimulationData() {
+      simDb.resetToStaticSeed();
+      activeChatSessionId = null;
+      if (!simulationMode) {
+        simulationMode = true;
+        updateModeUi('Simulation Mode active — reset to the clean 8-document School & Grocery Store static JSON snapshot.');
+      }
+      await refreshStatus();
+      await loadDocuments(false);
+    }
+
+    async function tryReconnectLive() {
+      simulationMode = false;
+      updateModeUi();
+      const online = await pingLiveServer();
+      if (!online) {
+        await setAppMode(
+          true,
+          `Could not reach ${getApiBase()} — staying in Offline Simulation Mode using the embedded static JSON data.`
+        );
+      } else {
+        await loadDocuments(true);
+      }
     }
 
     // =========================================================================
@@ -1504,151 +2538,68 @@
           { label: 'MDN: Working with JSON', href: 'https://developer.mozilla.org/en-US/docs/Learn_web_development/Core/Scripting/JSON', external: true },
           { label: 'MDN: Using Fetch API', href: 'https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch', external: true }
         ]
+      },
+      simulation: {
+        emoji: '🧪',
+        title: 'What is Offline Simulation Mode?',
+        summary:
+          'Offline Simulation Mode runs a mini JavaScript clone of our Rust VectorDB right inside your browser using static JSON embedded in this HTML file — so you can practice CRUD, search, Q&A, and chat even with NO server and NO internet!',
+        school:
+          'It is like studying at home with your own deck of flashcards when the school library is closed for the weekend! You can quiz yourself, add new cards, and flip them over even without walking into the building.',
+        grocery:
+          'Before a new FreshMart cashier runs a real checkout lane, they practice on a "Training Mode" cash register with sample groceries and pretend barcodes. Everything behaves like the real store, without changing the real store\'s inventory!',
+        rust:
+          'When connected in Live Server mode, requests travel over HTTP to the compiled Rust Axum server (saved to data/vectordb.json). When offline, Simulation Mode runs the same 768-dim hashing embedder, cosine similarity, chunker, and chat logic in memory inside your browser tab.',
+        refs: [
+          { label: 'How This VectorDB Works (Local Doc)', href: '/docs/how-it-works' }
+        ]
       }
     };
-
-    // =========================================================================
-    // 4. DEMO DATASETS (SCHOOL & GROCERY STORE + TECH/POLICY)
-    // =========================================================================
-
-    const SCHOOL_GROCERY_DOCS = [
-      {
-        id: 'school-homework',
-        title: "Ms. Rivera's Math Homework Policy",
-        content:
-          'Math homework is due at the start of homeroom each morning. Always show your step-by-step work for full credit. Late homework turned in within 2 school days earns up to 80% credit, and extra-credit Friday puzzles can add 5 bonus points. Ms. Rivera holds extra help hours every Tuesday and Thursday after school in Room 204.',
-        metadata: { category: 'school', location: 'Room 204', tags: ['homework', 'math', 'late-work', 'extra-credit'] }
-      },
-      {
-        id: 'school-cafeteria',
-        title: 'Middle School Cafeteria Menu and Lunch Prices',
-        content:
-          'Hot school lunch costs $3.50 and includes a main dish, fruit, vegetable, and milk or water. Weekly favorites are Pizza Monday, Taco Tuesday, Pasta Wednesday, Grilled Cheese Thursday, and Popcorn Chicken Friday. A nut-free table is always reserved near the north windows, and parents can reload student lunch accounts online.',
-        metadata: { category: 'school', location: 'Cafeteria', tags: ['lunch', 'cafeteria', 'prices', 'food', 'allergies'] }
-      },
-      {
-        id: 'school-library',
-        title: 'Oakwood Middle School Library Borrowing Rules',
-        content:
-          'Students may borrow up to 3 library books at a time for 14 days and renew each book once unless another student is on the waitlist. The school library does not charge money for late fines, but overdue books must be returned before checking out new ones. Quiet study tables are open from 7:30 AM to 4:00 PM.',
-        metadata: { category: 'school', location: 'Library', tags: ['library', 'books', 'borrowing', 'overdue', 'hours'] }
-      },
-      {
-        id: 'school-fieldtrip',
-        title: 'Science Museum Field Trip Guide',
-        content:
-          'The 7th-grade Science Museum field trip is next Friday. The field trip costs $12 for the bus fee, and students must hand in a signed permission slip by Thursday afternoon. School buses depart at 8:15 AM sharp from the main flagpole and return at 2:45 PM. Bring a labeled sack lunch, a water bottle, and comfortable sneakers for walking.',
-        metadata: { category: 'school', location: 'Main Flagpole', tags: ['field-trip', 'science', 'bus', 'permission', 'cost'] }
-      },
-      {
-        id: 'grocery-aisles',
-        title: 'FreshMart Grocery Store Aisle Directory',
-        content:
-          'FreshMart organizes groceries into easy-to-find aisles: Aisle 1 has Fresh Produce (apples, bananas, carrots, and spinach), Aisle 3 has Breakfast and Cereal (oatmeal, cereal boxes, and pancake mix), Aisle 5 has Pasta and Tomato Sauce, Aisle 8 has Dairy and Eggs (milk, yogurt, butter, and cheddar cheese), and the Back Wall Bakery sells fresh sourdough bread and birthday cakes.',
-        metadata: { category: 'grocery', store: 'FreshMart', tags: ['aisles', 'milk', 'yogurt', 'cereal', 'produce', 'bakery'] }
-      },
-      {
-        id: 'grocery-coupons',
-        title: 'FreshMart Weekly Deals, Coupons, and Rewards',
-        content:
-          'FreshMart Rewards members save 10% on all fresh produce every Wednesday just by scanning their phone number at checkout. Digital coupons can be clipped in the FreshMart app and stack with store sales. Buy-one-get-one-free cereal deals apply automatically at the register without needing a paper coupon.',
-        metadata: { category: 'grocery', store: 'FreshMart', tags: ['coupons', 'discounts', 'rewards', 'produce', 'cereal'] }
-      },
-      {
-        id: 'grocery-returns',
-        title: 'FreshMart Return and Freshness Guarantee',
-        content:
-          'Customers can return unopened grocery items with a receipt within 14 days for a full refund or exchange at the Customer Service Desk. Under the Freshness Guarantee, spoiled fruit, vegetables, or dairy products are replaced for free even without a paper receipt if the purchase was linked to your Rewards account.',
-        metadata: { category: 'grocery', store: 'FreshMart', tags: ['returns', 'refund', 'receipt', 'freshness', 'produce'] }
-      },
-      {
-        id: 'grocery-hours',
-        title: 'FreshMart Store Hours and Curbside Pickup',
-        content:
-          'FreshMart Grocery Store is open every day from 7:00 AM to 10:00 PM. Curbside grocery pickup is free on orders over $35 (otherwise a $4.95 fee) and orders are usually packed and ready in 2 hours. The in-store pharmacy is open Monday through Saturday from 9:00 AM to 7:00 PM.',
-        metadata: { category: 'grocery', store: 'FreshMart', tags: ['hours', 'pickup', 'curbside', 'delivery', 'pharmacy'] }
-      }
-    ];
-
-    const TECH_POLICY_DOCS = [
-      {
-        id: 'policy-refund',
-        title: 'Customer Refund Policy',
-        content:
-          'Customers may request a full refund within 30 days of purchase by emailing billing@example.com with their order number. Refunds are processed back to the original payment method within 5 business days.',
-        metadata: { category: 'policy', tags: ['refund', 'billing', 'returns'] }
-      },
-      {
-        id: 'plan-pro',
-        title: 'Pro Plan Pricing and Features',
-        content:
-          'The Pro plan costs $29 per month per user when billed monthly, or $290 per year. It includes unlimited vector collections, SSO login via SAML 2.0, automated daily backups, and priority email support with a 4-hour response SLA.',
-        metadata: { category: 'billing', tags: ['pricing', 'pro', 'sso', 'sla'] }
-      },
-      {
-        id: 'eng-rust-ownership',
-        title: 'Rust Ownership, Borrowing, and Memory Safety',
-        content:
-          'Rust guarantees memory safety at compile time without a garbage collector using ownership, borrowing, and lifetimes. Every value has one owner, and references prevent data races.',
-        metadata: { category: 'engineering', tags: ['rust', 'memory-safety', 'ownership'] }
-      },
-      {
-        id: 'eng-rag-architecture',
-        title: 'How Vector Databases Power RAG Chatbots',
-        content:
-          'Retrieval-Augmented Generation (RAG) embeds a user question into a vector, retrieves the closest matching document chunks via cosine similarity, and passes those verified excerpts to an LLM to prevent hallucinations.',
-        metadata: { category: 'engineering', tags: ['rag', 'llm', 'chatbot', 'vectordb'] }
-      },
-      {
-        id: 'policy-security-keys',
-        title: 'API Key Rotation and Secrets Policy',
-        content:
-          'Production API keys must be rotated at least every 90 days and stored in a secret manager or environment variables. Never commit API keys or customer PII to git repositories.',
-        metadata: { category: 'policy', tags: ['security', 'api-keys', 'rotation'] }
-      }
-    ];
 
     // =========================================================================
     // 5. CORE API HELPER + LIVE "WHAT JUST HAPPENED?" NARRATION
     // =========================================================================
 
     async function apiCall(method, path, payload, storyBuilder) {
-      const url = getApiBase() + path;
       const started = performance.now();
-
       const stages = pipelineStagesForRoute(method, path);
       highlightPipelineStages(stages.nodes, stages.arrows);
-
-      const options = {
-        method,
-        headers: {}
-      };
-      if (payload !== undefined && payload !== null) {
-        options.headers['Content-Type'] = 'application/json';
-        options.body = JSON.stringify(payload);
-      }
 
       let status = 0;
       let ok = false;
       let data = null;
 
-      try {
-        const res = await fetch(url, options);
-        status = res.status;
-        ok = res.ok;
-        const text = await res.text();
-        try {
-          data = text ? JSON.parse(text) : {};
-        } catch {
-          data = { raw_text: text };
+      if (simulationMode) {
+        const simRes = simHandleRequest(method, path, payload);
+        status = simRes.status;
+        ok = simRes.ok;
+        data = simRes.data;
+      } else {
+        const url = getApiBase() + path;
+        const options = { method, headers: {} };
+        if (payload !== undefined && payload !== null) {
+          options.headers['Content-Type'] = 'application/json';
+          options.body = JSON.stringify(payload);
         }
-      } catch (err) {
-        data = {
-          error: {
-            code: 'NETWORK_ERROR',
-            message: `Could not reach ${url}. Is the Rust server running? (${err.message})`
+
+        try {
+          const res = await fetch(url, options);
+          status = res.status;
+          ok = res.ok;
+          const text = await res.text();
+          try {
+            data = text ? JSON.parse(text) : {};
+          } catch {
+            data = { raw_text: text };
           }
-        };
+        } catch (err) {
+          data = {
+            error: {
+              code: 'NETWORK_ERROR',
+              message: `Could not reach ${url}. Is the Rust server running? (${err.message})`
+            }
+          };
+        }
       }
 
       const elapsedMs = Math.max(1, Math.round(performance.now() - started));
@@ -1658,6 +2609,7 @@
         path,
         status,
         ok,
+        simulated: simulationMode,
         elapsedMs,
         requestPayload: payload,
         responseData: data,
@@ -1667,7 +2619,7 @@
       return { ok, status, data, elapsedMs };
     }
 
-    function updateLiveStory({ method, path, status, ok, elapsedMs, requestPayload, responseData, storyHtml }) {
+    function updateLiveStory({ method, path, status, ok, simulated, elapsedMs, requestPayload, responseData, storyHtml }) {
       const methodColors = {
         GET: 'bg-sky-100 text-sky-800',
         POST: 'bg-emerald-100 text-emerald-800',
@@ -1678,6 +2630,9 @@
       const methodBadge = document.getElementById('traceMethodBadge');
       methodBadge.className = `px-2 py-0.5 rounded-md text-xs font-mono font-bold ${methodColors[method] || 'bg-slate-200 text-slate-800'}`;
       methodBadge.textContent = `${method} ${path}`;
+
+      const modePill = document.getElementById('traceModePill');
+      if (modePill) modePill.classList.toggle('hidden', !simulated);
 
       const statusBadge = document.getElementById('traceStatusBadge');
       statusBadge.className = ok
@@ -1691,13 +2646,21 @@
       if (!ok) {
         const errMsg = responseData?.error?.message || 'The server returned an error.';
         storyEl.innerHTML = `
-          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm">
-            <strong>Oops — Request Failed:</strong> ${escapeHtml(errMsg)}
-            <div class="text-xs text-rose-700 mt-1">Make sure the Rust server is running (<code>./scripts/run.sh --seed-school</code>) and the Server URL at the top matches it.</div>
+          <div class="p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-900 text-xs sm:text-sm space-y-2">
+            <div><strong>Oops — Request Failed:</strong> ${escapeHtml(errMsg)}</div>
+            <div class="flex flex-wrap items-center gap-2 text-xs text-rose-700">
+              <span>Start the server (<code>./scripts/run.sh --seed-school</code>) or test offline right now:</span>
+              <button type="button" onclick="setAppMode(true)" class="px-2.5 py-1 rounded-lg bg-violet-600 text-white font-bold hover:bg-violet-700 cursor-pointer">
+                🧪 Switch to Offline Simulation Mode
+              </button>
+            </div>
           </div>
         `;
       } else if (storyHtml) {
-        storyEl.innerHTML = storyHtml;
+        const simPrefix = simulated
+          ? `<div class="text-[11px] font-bold text-violet-700 bg-violet-50 border border-violet-200 rounded-lg px-2.5 py-1 inline-block mb-1">🧪 Simulated locally in browser using embedded static JSON (identical API contract to Rust!)</div>`
+          : '';
+        storyEl.innerHTML = simPrefix + storyHtml;
       }
 
       document.getElementById('globalRawReq').textContent =
@@ -1787,19 +2750,42 @@
     // 7. HEALTH & DEMO DATA LOADERS
     // =========================================================================
 
-    async function refreshStatus() {
+    async function pingLiveServer() {
       const badge = document.getElementById('statusBadge');
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 1400);
       try {
-        const res = await fetch(getApiBase() + '/health');
+        const res = await fetch(getApiBase() + '/health', { signal: controller.signal });
+        clearTimeout(timer);
+        if (!res.ok) throw new Error('Non-200 health');
         const data = await res.json();
         badge.className =
           'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
         badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-500"></span> Online • ${data.document_count} docs • ${data.dimensions}-dim`;
+        return true;
       } catch {
+        clearTimeout(timer);
+        return false;
+      }
+    }
+
+    async function refreshStatus() {
+      const badge = document.getElementById('statusBadge');
+      if (simulationMode) {
+        simDb.ensureSeeded();
+        badge.className =
+          'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-violet-50 text-violet-800 border border-violet-200';
+        badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-violet-500"></span> 🧪 Sim Mode • ${simDb.documents.size} docs • ${simDb.dimensions}-dim`;
+        return true;
+      }
+
+      const ok = await pingLiveServer();
+      if (!ok) {
         badge.className =
           'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-800 border border-rose-200';
         badge.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-500"></span> Server Offline`;
       }
+      return ok;
     }
 
     async function loadSchoolGroceryDemo() {
@@ -2752,10 +3738,13 @@
     }
 
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') closeExplainer();
+      if (e.key === 'Escape') {
+        closeExplainer();
+        closeStaticJsonModal();
+      }
     });
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       const apiInput = document.getElementById('apiBaseInput');
       if (apiInput) {
         apiInput.value = defaultApiBase();
@@ -2764,8 +3753,21 @@
       syncServerLinks();
       renderConceptCards();
       updateThresholdLabel();
-      refreshStatus();
-      loadDocuments(true);
+
+      // Auto-detect: if opened via file:// or the Rust server is offline,
+      // automatically boot Offline Simulation Mode with the embedded static JSON!
+      const liveReachable = await pingLiveServer();
+      if (!liveReachable) {
+        await setAppMode(
+          true,
+          window.location.protocol === 'file:'
+            ? 'Opened directly as a standalone HTML file — Offline Simulation Mode auto-started with the 8 School & Grocery Store static JSON docs!'
+            : 'Rust server not detected — Offline Simulation Mode auto-started using the static JSON data embedded inside this HTML file!'
+        );
+      } else {
+        updateModeUi();
+        await loadDocuments(true);
+      }
     });
   </script>
 </body>
