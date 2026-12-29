@@ -1,0 +1,84 @@
+{
+  "documents": [
+    {
+      "id": "policy-refund",
+      "title": "Customer Refund Policy",
+      "content": "Customers may request a full refund within 30 days of purchase by emailing billing@example.com with their order number. Refunds are processed back to the original payment method within 5 business days. Annual subscriptions canceled after 30 days receive prorated account credit.",
+      "metadata": {
+        "category": "policy",
+        "department": "billing",
+        "tags": ["refund", "returns", "billing", "cancellation"]
+      }
+    },
+    {
+      "id": "plan-pro",
+      "title": "Pro Plan Pricing and Features",
+      "content": "The Pro plan costs $29 per month per user when billed monthly, or $290 per year. It includes unlimited vector collections, SSO login via SAML 2.0, automated daily backups, and priority email support with a 4-hour response SLA.",
+      "metadata": {
+        "category": "billing",
+        "department": "sales",
+        "tags": ["pricing", "pro", "sso", "sla"]
+      }
+    },
+    {
+      "id": "plan-enterprise",
+      "title": "Enterprise Plan Security and Compliance",
+      "content": "The Enterprise plan provides dedicated VPC deployment, SOC 2 Type II compliance reports, HIPAA BAA agreements, custom embedding dimensions, and 24/7 phone support with a 99.95% uptime SLA.",
+      "metadata": {
+        "category": "billing",
+        "department": "sales",
+        "tags": ["enterprise", "compliance", "soc2", "hipaa", "sla"]
+      }
+    },
+    {
+      "id": "policy-security-keys",
+      "title": "API Key Rotation and Secrets Policy",
+      "content": "Production API keys must be rotated at least every 90 days and stored in a secret manager or environment variables. Never commit API tokens, passwords, or customer PII to git repositories or public logs.",
+      "metadata": {
+        "category": "policy",
+        "department": "security",
+        "tags": ["security", "api-keys", "secrets", "rotation"]
+      }
+    },
+    {
+      "id": "eng-rust-ownership",
+      "title": "Rust Ownership, Borrowing, and Memory Safety",
+      "content": "Rust guarantees memory safety at compile time without a garbage collector using ownership, borrowing, and lifetimes. Every value in Rust has a single owner, and the borrow checker ensures you can have either many immutable references (&T) or one mutable reference (&mut T), preventing data races.",
+      "metadata": {
+        "category": "engineering",
+        "department": "platform",
+        "tags": ["rust", "memory-safety", "ownership", "borrowing"]
+      }
+    },
+    {
+      "id": "eng-rag-architecture",
+      "title": "Retrieval-Augmented Generation (RAG) with Vector Databases",
+      "content": "Retrieval-Augmented Generation (RAG) converts a user's question into an embedding vector, retrieves the closest document chunks from a vector database using cosine similarity, and supplies those grounded passages to an LLM so it can cite accurate facts instead of hallucinating.",
+      "metadata": {
+        "category": "engineering",
+        "department": "ai",
+        "tags": ["rag", "llm", "chatbot", "vectordb", "embeddings"]
+      }
+    },
+    {
+      "id": "support-rate-limits",
+      "title": "API Rate Limits and Retry Guidance",
+      "content": "Standard API accounts allow up to 120 requests per minute per workspace. If you receive HTTP 429 Too Many Requests, back off exponentially starting at 1 second and respect the Retry-After response header.",
+      "metadata": {
+        "category": "support",
+        "department": "developer-experience",
+        "tags": ["rate-limit", "http-429", "retries", "api"]
+      }
+    },
+    {
+      "id": "support-hours",
+      "title": "Support Hours and Escalation Contacts",
+      "content": "Standard support operates Monday through Friday from 9:00 AM to 6:00 PM US Central Time via support@example.com. Urgent production outages for Pro and Enterprise customers can page the on-call engineer through the status portal.",
+      "metadata": {
+        "category": "support",
+        "department": "support",
+        "tags": ["support", "hours", "escalation", "outage"]
+      }
+    }
+  ]
+}

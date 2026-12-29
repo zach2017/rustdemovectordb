@@ -1,0 +1,84 @@
+{
+  "documents": [
+    {
+      "id": "school-homework",
+      "title": "Ms. Rivera's Math Homework Policy",
+      "content": "Math homework is due at the start of homeroom each morning. Always show your step-by-step work for full credit. Late homework turned in within 2 school days earns up to 80% credit, and extra-credit Friday puzzles can add 5 bonus points. Ms. Rivera holds extra help hours every Tuesday and Thursday after school in Room 204.",
+      "metadata": {
+        "category": "school",
+        "location": "Room 204",
+        "tags": ["homework", "math", "late-work", "extra-credit"]
+      }
+    },
+    {
+      "id": "school-cafeteria",
+      "title": "Middle School Cafeteria Menu and Lunch Prices",
+      "content": "Hot school lunch costs $3.50 and includes a main dish, fruit, vegetable, and milk or water. Weekly favorites are Pizza Monday, Taco Tuesday, Pasta Wednesday, Grilled Cheese Thursday, and Popcorn Chicken Friday. A nut-free table is always reserved near the north windows, and parents can reload student lunch accounts online.",
+      "metadata": {
+        "category": "school",
+        "location": "Cafeteria",
+        "tags": ["lunch", "cafeteria", "prices", "food", "allergies"]
+      }
+    },
+    {
+      "id": "school-library",
+      "title": "Oakwood Middle School Library Borrowing Rules",
+      "content": "Students may borrow up to 3 library books at a time for 14 days and renew each book once unless another student is on the waitlist. The school library does not charge money for late fines, but overdue books must be returned before checking out new ones. Quiet study tables are open from 7:30 AM to 4:00 PM.",
+      "metadata": {
+        "category": "school",
+        "location": "Library",
+        "tags": ["library", "books", "borrowing", "overdue", "hours"]
+      }
+    },
+    {
+      "id": "school-fieldtrip",
+      "title": "Science Museum Field Trip Guide",
+      "content": "The 7th-grade Science Museum field trip is next Friday. The field trip costs $12 for the bus fee, and students must hand in a signed permission slip by Thursday afternoon. School buses depart at 8:15 AM sharp from the main flagpole and return at 2:45 PM. Bring a labeled sack lunch, a water bottle, and comfortable sneakers for walking.",
+      "metadata": {
+        "category": "school",
+        "location": "Main Flagpole",
+        "tags": ["field-trip", "science", "bus", "permission", "cost"]
+      }
+    },
+    {
+      "id": "grocery-aisles",
+      "title": "FreshMart Grocery Store Aisle Directory",
+      "content": "FreshMart organizes groceries into easy-to-find aisles: Aisle 1 has Fresh Produce (apples, bananas, carrots, and spinach), Aisle 3 has Breakfast and Cereal (oatmeal, cereal boxes, and pancake mix), Aisle 5 has Pasta and Tomato Sauce, Aisle 8 has Dairy and Eggs (milk, yogurt, butter, and cheddar cheese), and the Back Wall Bakery sells fresh sourdough bread and birthday cakes.",
+      "metadata": {
+        "category": "grocery",
+        "store": "FreshMart",
+        "tags": ["aisles", "milk", "yogurt", "cereal", "produce", "bakery"]
+      }
+    },
+    {
+      "id": "grocery-coupons",
+      "title": "FreshMart Weekly Deals, Coupons, and Rewards",
+      "content": "FreshMart Rewards members save 10% on all fresh produce every Wednesday just by scanning their phone number at checkout. Digital coupons can be clipped in the FreshMart app and stack with store sales. Buy-one-get-one-free cereal deals apply automatically at the register without needing a paper coupon.",
+      "metadata": {
+        "category": "grocery",
+        "store": "FreshMart",
+        "tags": ["coupons", "discounts", "rewards", "produce", "cereal"]
+      }
+    },
+    {
+      "id": "grocery-returns",
+      "title": "FreshMart Return and Freshness Guarantee",
+      "content": "Customers can return unopened grocery items with a receipt within 14 days for a full refund or exchange at the Customer Service Desk. Under the Freshness Guarantee, spoiled fruit, vegetables, or dairy products are replaced for free even without a paper receipt if the purchase was linked to your Rewards account.",
+      "metadata": {
+        "category": "grocery",
+        "store": "FreshMart",
+        "tags": ["returns", "refund", "receipt", "freshness", "produce"]
+      }
+    },
+    {
+      "id": "grocery-hours",
+      "title": "FreshMart Store Hours and Curbside Pickup",
+      "content": "FreshMart Grocery Store is open every day from 7:00 AM to 10:00 PM. Curbside grocery pickup is free on orders over $35 (otherwise a $4.95 fee) and orders are usually packed and ready in 2 hours. The in-store pharmacy is open Monday through Saturday from 9:00 AM to 7:00 PM.",
+      "metadata": {
+        "category": "grocery",
+        "store": "FreshMart",
+        "tags": ["hours", "pickup", "curbside", "delivery", "pharmacy"]
+      }
+    }
+  ]
+}

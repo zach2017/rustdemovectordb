@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>rustdemovectordb — Interactive Tailwind &amp; JS VectorDB Lab</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    if (window.tailwind) {
+      tailwind.config = {
+        theme: {
+          extend: {
+            colors: {
+              rust: { 500: '#ea580c', 600: '#c2410c' }
+            }
+          }
+        }
+      };
+    }
+  </script>
+  <style>
+    /* Clean fallback helpers in case CDN is offline */
+    .hidden { display: none !important; }
+    .tab-panel { display: none; }
+    .tab-panel.active { display: block; }
+    .score-bar-fill { transition: width 0.35s ease; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col antialiased">
+  <!-- TOP NAVIGATION BAR -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div class="flex flex-wrap items-center gap-2.5">
+        <span class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-orange-100 text-orange-600 font-bold text-lg">🦀</span>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <h1 class="text-lg font-extrabold text-slate-900 tracking-tight">rustdemovectordb</h1>
+            <span class="px-2 py-0.5 text-xs font-semibold rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200">
+              Interactive Lab
+            </span>
+            <button
+              type="button"
+              onclick="openExplainer('vectordb')"
+              class="inline-flex items-center gap-1 px-2.5 py-0.5 text-xs font-semibold rounded-full bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition cursor-pointer"
+            >
+              <span>?</span> What is a VectorDB?
+            </button>
+          </div>
+          <p class="text-xs text-slate-500">Test CRUD, semantic search, request checking &amp; Q&amp;A with plain-English school &amp; grocery store analogies.</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="flex items-center gap-1.5 bg-slate-100 border border-slate-200 rounded-lg px-2.5 py-1.5">
+          <label for="apiBaseInput" class="text-xs font-semibold text-slate-600">Server:</label>
+          <input
+            id="apiBaseInput"
+            type="text"
+            class="bg-transparent text-xs font-mono text-slate-800 w-44 focus:outline-none"
+            placeholder="http://127.0.0.1:3000"
+          />
+          <button
+            type="button"
+            onclick="refreshStatus()"
+            class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 px-1 cursor-pointer"
+            title="Reconnect and refresh status"
+          >
+            Ping
+          </button>
+        </div>
+        <span
+          id="statusBadge"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 text-slate-600 border border-slate-200"
+        >
+          <span class="w-2 h-2 rounded-full bg-slate-400"></span>
+          Connecting...
+        </span>
+      </div>
+    </div>
+
+    <!-- QUICK DEMO LOADER STRIP -->
+    <div class="bg-gradient-to-r from-indigo-50 via-white to-orange-50 border-t border-slate-200">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="font-bold text-slate-700">Quick Start Data:</span>
+          <button
+            type="button"
+            onclick="loadSchoolGroceryDemo()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-indigo-600 text-white font-semibold hover:bg-indigo-700 shadow-sm transition cursor-pointer"
+          >
+            🏫🛒 Load School &amp; Grocery Store Pack (8 docs)
+          </button>
+          <button
+            type="button"
+            onclick="loadTechDemo()"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white text-slate-700 font-semibold border border-slate-300 hover:border-orange-400 hover:text-orange-700 transition cursor-pointer"
+          >
+            💻 Load Tech &amp; Policy Pack (5 docs)
+          </button>
+        </div>
+        <div class="flex flex-wrap items-center gap-3 text-slate-600 font-medium">
+          <a href="/docs/how-it-works" target="_blank" class="hover:text-indigo-600 underline decoration-dotted">How It Works</a>
+          <a href="/docs/api-reference" target="_blank" class="hover:text-indigo-600 underline decoration-dotted">API Reference</a>
+          <a href="/docs/rust-guide" target="_blank" class="hover:text-indigo-600 underline decoration-dotted">Rust Guide</a>
+          <button
+            type="button"
+            onclick="openExplainer('raw_json')"
+            class="text-indigo-700 hover:text-indigo-900 font-semibold cursor-pointer"
+          >
+            ? What is JSON/API?
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 flex-1 space-y-5">
+    <!-- LIVE "WHAT JUST HAPPENED?" EXPLAINER BANNER -->
+    <section class="bg-white border border-indigo-200 rounded-2xl shadow-sm overflow-hidden">
+      <div class="bg-indigo-50/70 px-4 sm:px-5 py-3 border-b border-indigo-100 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <span class="text-base">🔎</span>
+          <h2 class="text-sm font-extrabold text-indigo-950">What Just Happened? (Live Step-by-Step Story)</h2>
+          <span id="traceMethodBadge" class="px-2 py-0.5 rounded-md text-xs font-mono font-bold bg-slate-200 text-slate-700">READY</span>
+          <span id="traceStatusBadge" class="px-2 py-0.5 rounded-md text-xs font-mono font-semibold bg-white text-slate-600 border border-slate-200">Waiting for action</span>
+          <span id="traceLatency" class="text-xs font-mono text-slate-500"></span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            onclick="toggleGlobalRaw()"
+            id="globalRawBtn"
+            class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:border-indigo-400 hover:text-indigo-700 transition cursor-pointer"
+          >
+            { } Show Raw Last Exchange
+          </button>
+        </div>
+      </div>
+      <div class="p-4 sm:p-5">
+        <div id="storyContent" class="text-sm text-slate-700 space-y-2">
+          <p class="font-medium text-slate-800">
+            Click <strong>🏫🛒 Load School &amp; Grocery Store Pack</strong> above (or create your own note below) to watch how a Vector Database thinks!
+          </p>
+          <p class="text-xs text-slate-500">
+            Every time you Create, Read, Update, Delete, Search, Check, or Ask a question, this box explains each step in plain middle-school language using school and grocery store comparisons.
+          </p>
+        </div>
+        <div id="globalRawPanel" class="hidden mt-4 pt-4 border-t border-slate-200">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-3">
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Raw Request Sent to Rust</span>
+                <button type="button" onclick="copyTextById('globalRawReq')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">Copy</button>
+              </div>
+              <pre id="globalRawReq" class="bg-slate-900 text-emerald-300 text-xs p-3 rounded-xl overflow-x-auto max-h-60 font-mono">(no request yet)</pre>
+            </div>
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Raw Response from Rust</span>
+                <button type="button" onclick="copyTextById('globalRawRes')" class="text-xs font-semibold text-indigo-600 hover:text-indigo-800 cursor-pointer">Copy</button>
+              </div>
+              <pre id="globalRawRes" class="bg-slate-900 text-sky-300 text-xs p-3 rounded-xl overflow-x-auto max-h-60 font-mono">(no response yet)</pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- MAIN NAVIGATION TABS -->
+    <nav class="flex flex-wrap gap-2" aria-label="Workspace Tabs">
+      <button type="button" data-tab="crud" onclick="switchTab('crud')" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold border transition cursor-pointer bg-indigo-600 text-white border-indigo-600 shadow-sm">
+        📚 Documents (CRUD)
+      </button>
+      <button type="button" data-tab="ask" onclick="switchTab('ask')" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold border transition cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-indigo-300">
+        💬 Ask &amp; Chat
+      </button>
+      <button type="button" data-tab="check" onclick="switchTab('check')" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold border transition cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-indigo-300">
+        ✅ Check Request
+      </button>
+      <button type="button" data-tab="search" onclick="switchTab('search')" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold border transition cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-indigo-300">
+        🔍 Vector Search
+      </button>
+      <button type="button" data-tab="learn" onclick="switchTab('learn')" class="tab-btn px-4 py-2.5 rounded-xl text-sm font-bold border transition cursor-pointer bg-white text-slate-700 border-slate-200 hover:border-indigo-300">
+        📖 Concepts &amp; References
+      </button>
+    </nav>
+
+    <!-- ========================================================= -->
+    <!-- TAB 1: CRUD DOCUMENTS MANAGER                             -->
+    <!-- ========================================================= -->
+    <section id="panel-crud" class="tab-panel active space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- CREATE / UPDATE FORM -->
+        <div class="lg:col-span-5 bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <div class="flex items-center gap-2 flex-wrap">
+                <span id="crudModePill" class="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase bg-emerald-100 text-emerald-800">
+                  CREATE
+                </span>
+                <h3 id="crudFormHeading" class="text-base font-extrabold text-slate-900">Add a New Document</h3>
+              </div>
+              <p class="text-xs text-slate-500 mt-1">
+                Like adding a new note card to the school library or stocking a new item on a grocery shelf.
+              </p>
+            </div>
+            <button
+              type="button"
+              onclick="openExplainer('crud')"
+              class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer"
+            >
+              ? Explain CRUD
+            </button>
+          </div>
+
+          <!-- Quick Starter Fill Buttons -->
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="fillSampleNote('school')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-indigo-50 text-indigo-700 hover:bg-indigo-100 cursor-pointer">
+              🏫 Fill School Note
+            </button>
+            <button type="button" onclick="fillSampleNote('grocery')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 hover:bg-emerald-100 cursor-pointer">
+              🛒 Fill Grocery Note
+            </button>
+            <button type="button" onclick="fillSampleNote('long')" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-orange-50 text-orange-700 hover:bg-orange-100 cursor-pointer">
+              ✂️ Fill Long Handbook (for Chunking)
+            </button>
+          </div>
+
+          <form id="crudForm" onsubmit="submitCrudForm(event)" class="space-y-3">
+            <input type="hidden" id="crudEditingId" value="" />
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label for="docId" class="block text-xs font-bold text-slate-700 mb-1">Document ID <span class="font-normal text-slate-400">(optional)</span></label>
+                <input id="docId" type="text" placeholder="e.g. school-robotics" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+              </div>
+              <div>
+                <label for="docCategory" class="block text-xs font-bold text-slate-700 mb-1">Category (Shelf Label)</label>
+                <input id="docCategory" type="text" list="categoryOptions" placeholder="school or grocery" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+                <datalist id="categoryOptions">
+                  <option value="school"></option>
+                  <option value="grocery"></option>
+                  <option value="policy"></option>
+                  <option value="billing"></option>
+                  <option value="engineering"></option>
+                  <option value="support"></option>
+                </datalist>
+              </div>
+            </div>
+
+            <div>
+              <label for="docTitle" class="block text-xs font-bold text-slate-700 mb-1">Title</label>
+              <input id="docTitle" type="text" placeholder="e.g. After-School Robotics Club Schedule" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between mb-1">
+                <label for="docTags" class="text-xs font-bold text-slate-700">Tags <span class="font-normal text-slate-400">(comma-separated stickers)</span></label>
+                <button type="button" onclick="openExplainer('metadata')" class="text-xs font-semibold text-amber-700 hover:underline cursor-pointer">? What is metadata?</button>
+              </div>
+              <input id="docTags" type="text" placeholder="e.g. club, robotics, wednesday" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+
+            <div>
+              <label for="docContent" class="block text-xs font-bold text-slate-700 mb-1">Content (Facts to Store)</label>
+              <textarea id="docContent" rows="4" required placeholder="Write clear facts that the chatbot can search and answer questions from..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none"></textarea>
+            </div>
+
+            <!-- Auto-chunking option (available when creating) -->
+            <div id="chunkOptionBox" class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="flex items-center justify-between gap-2">
+                <label class="inline-flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+                  <input id="docChunkToggle" type="checkbox" onchange="toggleChunkInputs()" class="rounded border-slate-300 text-indigo-600 focus:ring-indigo-500" />
+                  Split long text into overlapping chunks (<code>POST /documents/ingest</code>)
+                </label>
+                <button type="button" onclick="openExplainer('chunking')" class="text-xs font-semibold text-amber-700 hover:underline cursor-pointer">? Why chunk?</button>
+              </div>
+              <div id="chunkParamsRow" class="hidden grid grid-cols-2 gap-2 pt-1">
+                <div>
+                  <label for="chunkSizeInput" class="block text-[11px] font-semibold text-slate-500">Chunk Size (chars)</label>
+                  <input id="chunkSizeInput" type="number" min="50" max="2000" value="220" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
+                </div>
+                <div>
+                  <label for="chunkOverlapInput" class="block text-[11px] font-semibold text-slate-500">Overlap (chars)</label>
+                  <input id="chunkOverlapInput" type="number" min="0" max="400" value="50" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-white" />
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2 pt-1">
+              <button id="crudSubmitBtn" type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 shadow-sm transition cursor-pointer">
+                + Create Document
+              </button>
+              <button id="crudCancelEditBtn" type="button" onclick="cancelEditMode()" class="hidden px-3 py-2 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold hover:bg-slate-200 cursor-pointer">
+                Cancel Update
+              </button>
+              <button type="button" onclick="resetCrudForm()" class="px-3 py-2 rounded-xl bg-white text-slate-600 text-xs font-semibold border border-slate-300 hover:bg-slate-50 cursor-pointer">
+                Clear Form
+              </button>
+            </div>
+          </form>
+
+          <!-- Result box for Create / Update / Delete -->
+          <div id="crudActionResult"></div>
+        </div>
+
+        <!-- READ / LIST / DETAIL / DELETE PANEL -->
+        <div class="lg:col-span-7 space-y-4">
+          <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold uppercase bg-sky-100 text-sky-800">READ</span>
+                  <h3 class="text-base font-extrabold text-slate-900">Stored Documents in VectorDB</h3>
+                </div>
+                <p class="text-xs text-slate-500 mt-0.5">Inspect any document's vector, edit it (<code>PUT /documents/{id}</code>), or delete it (<code>DELETE /documents/{id}</code>).</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <select id="listCategoryFilter" onchange="loadDocuments()" class="px-3 py-1.5 text-xs font-semibold rounded-lg border border-slate-300 bg-slate-50 text-slate-700">
+                  <option value="">All Categories</option>
+                  <option value="school">🏫 school</option>
+                  <option value="grocery">🛒 grocery</option>
+                  <option value="policy">📋 policy</option>
+                  <option value="billing">💳 billing</option>
+                  <option value="engineering">⚙️ engineering</option>
+                  <option value="support">🎧 support</option>
+                </select>
+                <button type="button" onclick="loadDocuments()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white hover:bg-slate-700 cursor-pointer">
+                  ↻ Refresh List
+                </button>
+              </div>
+            </div>
+
+            <div id="docsListContainer"></div>
+          </div>
+
+          <!-- SELECTED DOCUMENT DETAIL & VECTOR VISUALIZER -->
+          <div id="docDetailContainer"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 2: ASK & CHATBOT                                      -->
+    <!-- ========================================================= -->
+    <section id="panel-ask" class="tab-panel space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+        <!-- SINGLE-TURN GROUNDED Q&A (/ask) -->
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">📖 Open-Book Q&amp;A (<code>POST /ask</code>)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Answers strictly from loaded documents, cites sources, and builds an LLM-ready RAG prompt.</p>
+            </div>
+            <button type="button" onclick="openExplainer('ask')" class="shrink-0 px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">
+              ? Explain RAG Q&amp;A
+            </button>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="quickAsk('What happens if I turn in math homework late?')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-800 hover:bg-indigo-100 cursor-pointer">
+              🏫 Late math homework?
+            </button>
+            <button type="button" onclick="quickAsk('Where do I find milk and yogurt in the grocery store?')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer">
+              🛒 Where is milk &amp; yogurt?
+            </button>
+            <button type="button" onclick="quickAsk('How many books can I borrow from the school library?')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-800 hover:bg-indigo-100 cursor-pointer">
+              🏫 Library book limit?
+            </button>
+            <button type="button" onclick="quickAsk('How do I fly a spaceship to Jupiter?')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer">
+              🚫 Unanswerable test
+            </button>
+          </div>
+
+          <form onsubmit="runAsk(event)" class="space-y-3">
+            <div>
+              <label for="askQuestion" class="block text-xs font-bold text-slate-700 mb-1">Your Question</label>
+              <input id="askQuestion" type="text" required placeholder="e.g. When does the Science Museum bus leave?" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div class="grid grid-cols-3 gap-2">
+              <div>
+                <label for="askTopK" class="block text-[11px] font-bold text-slate-600 mb-1">Top K Docs</label>
+                <input id="askTopK" type="number" min="1" max="10" value="3" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-slate-50" />
+              </div>
+              <div>
+                <label for="askMinScore" class="block text-[11px] font-bold text-slate-600 mb-1">Min Score</label>
+                <input id="askMinScore" type="number" step="0.02" min="0" max="1" value="0.12" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-slate-50" />
+              </div>
+              <div>
+                <label for="askCategory" class="block text-[11px] font-bold text-slate-600 mb-1">Category Filter</label>
+                <input id="askCategory" type="text" list="categoryOptions" placeholder="any" class="w-full px-2.5 py-1.5 text-xs rounded-lg border border-slate-300 bg-slate-50" />
+              </div>
+            </div>
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 shadow-sm cursor-pointer">
+              Ask Knowledge Base
+            </button>
+          </form>
+
+          <div id="askResultContainer"></div>
+        </div>
+
+        <!-- MULTI-TURN CHATBOT (/chat) -->
+        <div class="lg:col-span-6 bg-white border border-slate-200 rounded-2xl shadow-sm p-5 flex flex-col space-y-4">
+          <div class="flex items-start justify-between gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-slate-900">🤖 Multi-Turn Chatbot (<code>POST /chat</code>)</h3>
+              <p class="text-xs text-slate-500 mt-0.5">Remembers your session so follow-up questions like <em>"How much does it cost?"</em> still work!</p>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button type="button" onclick="openExplainer('chat')" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">
+                ? How Chat remembers
+              </button>
+              <button type="button" onclick="resetChatSession()" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer">
+                New Chat
+              </button>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5">
+            <button type="button" onclick="quickChat('Tell me about the Science Museum field trip.')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-800 hover:bg-indigo-100 cursor-pointer">
+              1️⃣ Tell me about the field trip
+            </button>
+            <button type="button" onclick="quickChat('How much does it cost?')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-purple-50 text-purple-800 hover:bg-purple-100 cursor-pointer">
+              2️⃣ Follow-up: How much does it cost?
+            </button>
+            <button type="button" onclick="quickChat('Tell me about FreshMart curbside pickup.')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer">
+              🛒 Curbside pickup?
+            </button>
+          </div>
+
+          <div id="chatTimeline" class="flex-1 min-h-[240px] max-h-[380px] overflow-y-auto bg-slate-50 border border-slate-200 rounded-xl p-3.5 space-y-3">
+            <div class="bg-white border border-slate-200 rounded-xl p-3 text-xs text-slate-600 max-w-[90%]">
+              👋 Hi! Load the <strong>School &amp; Grocery Store Pack</strong> above, then try clicking <strong>1️⃣ Tell me about the field trip</strong> followed by <strong>2️⃣ How much does it cost?</strong> to see follow-up memory in action!
+            </div>
+          </div>
+
+          <form onsubmit="runChat(event)" class="flex gap-2">
+            <input id="chatMessageInput" type="text" required placeholder="Type a message or follow-up..." class="flex-1 px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+            <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 cursor-pointer">
+              Send
+            </button>
+          </form>
+
+          <div id="chatRawContainer"></div>
+        </div>
+      </div>
+
+      <!-- EXAMPLE CHAT QUESTIONS DIRECTORY -->
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">💡 Example Chat Questions to Try</h3>
+            <p class="text-xs text-slate-500 mt-0.5">
+              Click any question below to send it straight to the <strong>Multi-Turn Chatbot (<code>POST /chat</code>)</strong>, or click <strong>Ask</strong> to inspect its full <code>POST /ask</code> RAG prompt.
+            </p>
+          </div>
+          <button type="button" onclick="loadSchoolGroceryDemo()" class="px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 hover:bg-indigo-100 cursor-pointer">
+            🏫🛒 Make sure School &amp; Grocery Pack is loaded
+          </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-4 gap-4">
+          <!-- Group 1: School Questions -->
+          <div class="rounded-xl bg-indigo-50/60 border border-indigo-200 p-3.5 space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wide text-indigo-900">🏫 School Questions</h4>
+            <ul class="space-y-1.5 text-xs">
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-indigo-100">
+                <button type="button" onclick="quickChat('What happens if I turn in math homework late?')" class="text-left font-medium text-slate-800 hover:text-indigo-700 flex-1 cursor-pointer">What happens if I turn in math homework late?</button>
+                <button type="button" onclick="quickAsk('What happens if I turn in math homework late?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-indigo-100">
+                <button type="button" onclick="quickChat('When does Ms. Rivera hold extra help hours?')" class="text-left font-medium text-slate-800 hover:text-indigo-700 flex-1 cursor-pointer">When does Ms. Rivera hold extra help hours?</button>
+                <button type="button" onclick="quickAsk('When does Ms. Rivera hold extra help hours?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-indigo-100">
+                <button type="button" onclick="quickChat('What is on the cafeteria lunch menu and how much is hot lunch?')" class="text-left font-medium text-slate-800 hover:text-indigo-700 flex-1 cursor-pointer">What is on the cafeteria lunch menu and how much is hot lunch?</button>
+                <button type="button" onclick="quickAsk('What is on the cafeteria lunch menu and how much is hot lunch?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-indigo-100">
+                <button type="button" onclick="quickChat('How many library books can I borrow and are there late fines?')" class="text-left font-medium text-slate-800 hover:text-indigo-700 flex-1 cursor-pointer">How many library books can I borrow and are there late fines?</button>
+                <button type="button" onclick="quickAsk('How many library books can I borrow and are there late fines?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-indigo-100">
+                <button type="button" onclick="quickChat('What do I need to bring on the Science Museum field trip?')" class="text-left font-medium text-slate-800 hover:text-indigo-700 flex-1 cursor-pointer">What do I need to bring on the Science Museum field trip?</button>
+                <button type="button" onclick="quickAsk('What do I need to bring on the Science Museum field trip?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-indigo-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Group 2: Grocery Store Questions -->
+          <div class="rounded-xl bg-emerald-50/60 border border-emerald-200 p-3.5 space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wide text-emerald-900">🛒 Grocery Store Questions</h4>
+            <ul class="space-y-1.5 text-xs">
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-emerald-100">
+                <button type="button" onclick="quickChat('Which aisle has milk, yogurt, and cheddar cheese?')" class="text-left font-medium text-slate-800 hover:text-emerald-700 flex-1 cursor-pointer">Which aisle has milk, yogurt, and cheddar cheese?</button>
+                <button type="button" onclick="quickAsk('Which aisle has milk, yogurt, and cheddar cheese?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-emerald-100">
+                <button type="button" onclick="quickChat('Where can I find cereal, oatmeal, and fresh bread?')" class="text-left font-medium text-slate-800 hover:text-emerald-700 flex-1 cursor-pointer">Where can I find cereal, oatmeal, and fresh bread?</button>
+                <button type="button" onclick="quickAsk('Where can I find cereal, oatmeal, and fresh bread?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-emerald-100">
+                <button type="button" onclick="quickChat('How do FreshMart Rewards members save on fresh produce?')" class="text-left font-medium text-slate-800 hover:text-emerald-700 flex-1 cursor-pointer">How do FreshMart Rewards members save on fresh produce?</button>
+                <button type="button" onclick="quickAsk('How do FreshMart Rewards members save on fresh produce?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-emerald-100">
+                <button type="button" onclick="quickChat('Can I return spoiled fruit without a paper receipt?')" class="text-left font-medium text-slate-800 hover:text-emerald-700 flex-1 cursor-pointer">Can I return spoiled fruit without a paper receipt?</button>
+                <button type="button" onclick="quickAsk('Can I return spoiled fruit without a paper receipt?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-emerald-100">
+                <button type="button" onclick="quickChat('What are FreshMart store hours and when is the pharmacy open?')" class="text-left font-medium text-slate-800 hover:text-emerald-700 flex-1 cursor-pointer">What are FreshMart store hours and when is the pharmacy open?</button>
+                <button type="button" onclick="quickAsk('What are FreshMart store hours and when is the pharmacy open?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-emerald-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+            </ul>
+          </div>
+
+          <!-- Group 3: Multi-Turn Follow-Up Conversations -->
+          <div class="rounded-xl bg-purple-50/60 border border-purple-200 p-3.5 space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wide text-purple-900">🔗 Multi-Turn Follow-Ups</h4>
+            <p class="text-[11px] text-purple-800">Click Turn 1, then click Turn 2 to watch the bot remember the topic!</p>
+            <div class="space-y-2 text-xs">
+              <div class="bg-white rounded-lg p-2 border border-purple-100 space-y-1">
+                <span class="text-[10px] font-extrabold uppercase text-purple-600">School Field Trip</span>
+                <button type="button" onclick="quickChat('Tell me about the Science Museum field trip.')" class="block w-full text-left font-medium text-slate-800 hover:text-purple-700 cursor-pointer">1️⃣ Tell me about the Science Museum field trip.</button>
+                <button type="button" onclick="quickChat('How much does it cost?')" class="block w-full text-left font-medium text-purple-700 hover:underline pl-2 cursor-pointer">2️⃣ How much does it cost?</button>
+              </div>
+              <div class="bg-white rounded-lg p-2 border border-purple-100 space-y-1">
+                <span class="text-[10px] font-extrabold uppercase text-purple-600">Grocery Curbside</span>
+                <button type="button" onclick="quickChat('Tell me about FreshMart curbside pickup.')" class="block w-full text-left font-medium text-slate-800 hover:text-purple-700 cursor-pointer">1️⃣ Tell me about FreshMart curbside pickup.</button>
+                <button type="button" onclick="quickChat('Is it free?')" class="block w-full text-left font-medium text-purple-700 hover:underline pl-2 cursor-pointer">2️⃣ Is it free?</button>
+              </div>
+              <div class="bg-white rounded-lg p-2 border border-purple-100 space-y-1">
+                <span class="text-[10px] font-extrabold uppercase text-purple-600">Tech Pack (if loaded)</span>
+                <button type="button" onclick="quickChat('Tell me about the Pro plan.')" class="block w-full text-left font-medium text-slate-800 hover:text-purple-700 cursor-pointer">1️⃣ Tell me about the Pro plan.</button>
+                <button type="button" onclick="quickChat('How much does it cost?')" class="block w-full text-left font-medium text-purple-700 hover:underline pl-2 cursor-pointer">2️⃣ How much does it cost?</button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Group 4: Out-of-Scope / Anti-Hallucination Tests -->
+          <div class="rounded-xl bg-rose-50/60 border border-rose-200 p-3.5 space-y-2">
+            <h4 class="text-xs font-extrabold uppercase tracking-wide text-rose-900">🚫 Out-of-Scope Tests</h4>
+            <p class="text-[11px] text-rose-800">See how the bot refuses to make up fake answers when info is not in the DB.</p>
+            <ul class="space-y-1.5 text-xs">
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-rose-100">
+                <button type="button" onclick="quickChat('How do I build a spaceship to fly to Jupiter?')" class="text-left font-medium text-slate-800 hover:text-rose-700 flex-1 cursor-pointer">How do I build a spaceship to fly to Jupiter?</button>
+                <button type="button" onclick="quickAsk('How do I build a spaceship to fly to Jupiter?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-rose-100">
+                <button type="button" onclick="quickChat('Who won the 1998 FIFA World Cup?')" class="text-left font-medium text-slate-800 hover:text-rose-700 flex-1 cursor-pointer">Who won the 1998 FIFA World Cup?</button>
+                <button type="button" onclick="quickAsk('Who won the 1998 FIFA World Cup?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+              <li class="flex items-center justify-between gap-1.5 bg-white rounded-lg p-2 border border-rose-100">
+                <button type="button" onclick="quickChat('What is the best recipe for chocolate chip cookies?')" class="text-left font-medium text-slate-800 hover:text-rose-700 flex-1 cursor-pointer">What is the best recipe for chocolate chip cookies?</button>
+                <button type="button" onclick="quickAsk('What is the best recipe for chocolate chip cookies?')" class="shrink-0 px-1.5 py-0.5 rounded bg-slate-100 hover:bg-rose-100 text-[10px] font-bold text-slate-600 cursor-pointer" title="Run via POST /ask">Ask</button>
+              </li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 3: CHECK REQUEST (/check)                             -->
+    <!-- ========================================================= -->
+    <section id="panel-check" class="tab-panel">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">✅ Check Incoming Request (<code>POST /check</code>)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Checks if a user's question matches a known rule, school policy, or grocery FAQ before calling an expensive LLM.</p>
+          </div>
+          <button type="button" onclick="openExplainer('check')" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">
+            ? Explain Request Checking
+          </button>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="quickCheck('Can I return spoiled fruit without a paper receipt?', 'grocery')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer">
+            🛒 Return spoiled fruit? (Match)
+          </button>
+          <button type="button" onclick="quickCheck('How much does hot school lunch cost?', 'school')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-800 hover:bg-indigo-100 cursor-pointer">
+            🏫 School lunch price? (Match)
+          </button>
+          <button type="button" onclick="quickCheck('Can I bring a pet penguin to basketball practice?', '')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-50 text-rose-700 hover:bg-rose-100 cursor-pointer">
+            🚫 Pet penguin? (No Match)
+          </button>
+        </div>
+
+        <form onsubmit="runCheck(event)" class="space-y-3">
+          <div>
+            <label for="checkRequestInput" class="block text-xs font-bold text-slate-700 mb-1">Incoming Request to Verify</label>
+            <textarea id="checkRequestInput" rows="2" required placeholder="Type a student question or grocery shopper request to check against your DB..." class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none"></textarea>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+            <div>
+              <div class="flex justify-between text-xs font-bold text-slate-700 mb-1">
+                <label for="checkThresholdInput">Match Threshold</label>
+                <span id="checkThresholdVal" class="font-mono text-indigo-700">0.20 (20%)</span>
+              </div>
+              <input id="checkThresholdInput" type="range" min="0.05" max="0.60" step="0.01" value="0.20" oninput="updateThresholdLabel()" class="w-full accent-indigo-600" />
+            </div>
+            <div>
+              <label for="checkCategoryInput" class="block text-xs font-bold text-slate-700 mb-1">Category Filter <span class="font-normal text-slate-400">(optional)</span></label>
+              <input id="checkCategoryInput" type="text" list="categoryOptions" placeholder="e.g. school or grocery" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50" />
+            </div>
+            <div>
+              <button type="submit" class="w-full px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 shadow-sm cursor-pointer">
+                Check Against Knowledge Base
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div id="checkResultContainer"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 4: VECTOR SEARCH (/search)                            -->
+    <!-- ========================================================= -->
+    <section id="panel-search" class="tab-panel">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-4">
+        <div class="flex flex-wrap items-start justify-between gap-2">
+          <div>
+            <h3 class="text-base font-extrabold text-slate-900">🔍 Semantic Vector Search (<code>POST /search</code>)</h3>
+            <p class="text-xs text-slate-500 mt-0.5">Turns your search into a vector and ranks stored documents by cosine similarity.</p>
+          </div>
+          <div class="flex gap-1.5">
+            <button type="button" onclick="openExplainer('cosine')" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer">
+              ? What is Cosine Score?
+            </button>
+            <button type="button" onclick="openExplainer('metadata')" class="px-2.5 py-1 rounded-full text-xs font-semibold bg-sky-50 text-sky-800 border border-sky-200 hover:bg-sky-100 cursor-pointer">
+              ? Metadata Filters
+            </button>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap gap-1.5">
+          <button type="button" onclick="quickSearch('cereal oatmeal milk bread', 'grocery', '')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer">
+            🛒 Cereal, milk &amp; bread
+          </button>
+          <button type="button" onclick="quickSearch('discounts rewards coupons produce', 'grocery', 'coupons')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-emerald-50 text-emerald-800 hover:bg-emerald-100 cursor-pointer">
+            🏷️ Coupons (with tag filter!)
+          </button>
+          <button type="button" onclick="quickSearch('pizza taco cafeteria lunch', 'school', '')" class="px-2.5 py-1 rounded-lg text-xs font-medium bg-indigo-50 text-indigo-800 hover:bg-indigo-100 cursor-pointer">
+            🏫 Cafeteria lunch
+          </button>
+        </div>
+
+        <form onsubmit="runSearch(event)" class="space-y-3">
+          <div class="grid grid-cols-1 md:grid-cols-12 gap-3">
+            <div class="md:col-span-5">
+              <label for="searchQueryInput" class="block text-xs font-bold text-slate-700 mb-1">Search Text</label>
+              <input id="searchQueryInput" type="text" required placeholder="e.g. overdue library books or weekly produce discount" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50 focus:bg-white focus:border-indigo-500 focus:outline-none" />
+            </div>
+            <div class="md:col-span-2">
+              <label for="searchCategoryInput" class="block text-xs font-bold text-slate-700 mb-1">Category</label>
+              <input id="searchCategoryInput" type="text" list="categoryOptions" placeholder="any" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50" />
+            </div>
+            <div class="md:col-span-2">
+              <label for="searchTagInput" class="block text-xs font-bold text-slate-700 mb-1">Tag Filter</label>
+              <input id="searchTagInput" type="text" placeholder="e.g. milk" class="w-full px-3 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50" />
+            </div>
+            <div class="md:col-span-1">
+              <label for="searchTopKInput" class="block text-xs font-bold text-slate-700 mb-1">Top K</label>
+              <input id="searchTopKInput" type="number" min="1" max="25" value="5" class="w-full px-2.5 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50" />
+            </div>
+            <div class="md:col-span-2">
+              <label for="searchMinScoreInput" class="block text-xs font-bold text-slate-700 mb-1">Min Score</label>
+              <input id="searchMinScoreInput" type="number" step="0.02" min="0" max="1" value="0.08" class="w-full px-2.5 py-2 text-sm rounded-xl border border-slate-300 bg-slate-50" />
+            </div>
+          </div>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-600 text-white text-sm font-bold hover:bg-indigo-700 shadow-sm cursor-pointer">
+            Search Vectors
+          </button>
+        </form>
+
+        <div id="searchResultContainer"></div>
+      </div>
+    </section>
+
+    <!-- ========================================================= -->
+    <!-- TAB 5: CONCEPTS & REFERENCES                              -->
+    <!-- ========================================================= -->
+    <section id="panel-learn" class="tab-panel space-y-5">
+      <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-4">
+        <div>
+          <h3 class="text-base font-extrabold text-slate-900">💡 Click Any Concept for a Middle-School Explanation (School &amp; Grocery Examples)</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Every popup translates vector database and Rust server concepts into everyday school and grocery store stories.</p>
+        </div>
+        <div id="conceptCardsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+        <!-- LOCAL PROJECT REFERENCES -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-3">
+          <h3 class="text-base font-extrabold text-slate-900">📁 Local Project Documentation &amp; Live Endpoints</h3>
+          <p class="text-xs text-slate-500">Served directly by this Rust server — great for reading the code and architecture.</p>
+          <ul class="space-y-2 text-sm">
+            <li>
+              <a href="/docs/how-it-works" target="_blank" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 transition">
+                <span><strong>How It Works</strong> <span class="block text-xs text-slate-500">Embeddings, cosine math, chunking, RAG, atomic persistence</span></span>
+                <span class="text-indigo-600 font-bold text-xs">Open &rarr;</span>
+              </a>
+            </li>
+            <li>
+              <a href="/docs/api-reference" target="_blank" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 transition">
+                <span><strong>Full API Reference</strong> <span class="block text-xs text-slate-500">Every HTTP endpoint, JSON payload, and Python example</span></span>
+                <span class="text-indigo-600 font-bold text-xs">Open &rarr;</span>
+              </a>
+            </li>
+            <li>
+              <a href="/docs/rust-guide" target="_blank" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 transition">
+                <span><strong>New Rust Developer Guide</strong> <span class="block text-xs text-slate-500">Ownership, borrowing, traits, async RwLock &amp; 5 exercises</span></span>
+                <span class="text-indigo-600 font-bold text-xs">Open &rarr;</span>
+              </a>
+            </li>
+            <li>
+              <a href="/docs/readme" target="_blank" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-indigo-50 border border-slate-200 transition">
+                <span><strong>Project README</strong> <span class="block text-xs text-slate-500">Quick start, scripts, and environment variables</span></span>
+                <span class="text-indigo-600 font-bold text-xs">Open &rarr;</span>
+              </a>
+            </li>
+            <li class="flex flex-wrap gap-2 pt-1 text-xs">
+              <a href="/health" target="_blank" class="px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-mono font-semibold border border-emerald-200 hover:bg-emerald-100">GET /health</a>
+              <a href="/stats" target="_blank" class="px-2.5 py-1 rounded-lg bg-sky-50 text-sky-800 font-mono font-semibold border border-sky-200 hover:bg-sky-100">GET /stats</a>
+              <a href="/" target="_blank" class="px-2.5 py-1 rounded-lg bg-slate-100 text-slate-800 font-mono font-semibold border border-slate-200 hover:bg-slate-200">GET / (directory)</a>
+            </li>
+          </ul>
+        </div>
+
+        <!-- EXTERNAL LEARNING REFERENCES -->
+        <div class="bg-white border border-slate-200 rounded-2xl shadow-sm p-5 space-y-3">
+          <h3 class="text-base font-extrabold text-slate-900">🌐 External References &amp; Further Reading</h3>
+          <p class="text-xs text-slate-500">Trusted references on vector math, RAG, Rust, Axum, Tailwind CSS, and browser JavaScript.</p>
+          <ul class="space-y-2 text-sm">
+            <li>
+              <a href="https://en.wikipedia.org/wiki/Cosine_similarity" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 transition">
+                <span><strong>Cosine Similarity (Wikipedia)</strong> <span class="block text-xs text-slate-500">Visual angle formula behind vector similarity scores</span></span>
+                <span class="text-amber-700 font-bold text-xs">Visit &nearr;</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://en.wikipedia.org/wiki/Vector_database" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-amber-50 border border-slate-200 transition">
+                <span><strong>Vector Databases &amp; RAG Overview</strong> <span class="block text-xs text-slate-500">How embeddings and retrieval ground modern AI chatbots</span></span>
+                <span class="text-amber-700 font-bold text-xs">Visit &nearr;</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-orange-50 border border-slate-200 transition">
+                <span><strong>The Rust Programming Language Book</strong> <span class="block text-xs text-slate-500">Official free guide for learning Rust from scratch</span></span>
+                <span class="text-orange-700 font-bold text-xs">Visit &nearr;</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://docs.rs/axum/latest/axum/" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-orange-50 border border-slate-200 transition">
+                <span><strong>Axum Web Framework Docs</strong> <span class="block text-xs text-slate-500">The Rust HTTP router powering this server</span></span>
+                <span class="text-orange-700 font-bold text-xs">Visit &nearr;</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://developer.mozilla.org/en-US/docs/Web/API/Fetch_API/Using_Fetch" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 transition">
+                <span><strong>MDN: Using the JavaScript Fetch API</strong> <span class="block text-xs text-slate-500">How this browser client sends GET, POST, PUT, and DELETE</span></span>
+                <span class="text-sky-700 font-bold text-xs">Visit &nearr;</span>
+              </a>
+            </li>
+            <li>
+              <a href="https://tailwindcss.com/docs" target="_blank" rel="noopener noreferrer" class="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-sky-50 border border-slate-200 transition">
+                <span><strong>Tailwind CSS Documentation</strong> <span class="block text-xs text-slate-500">Utility classes used to style this interactive page</span></span>
+                <span class="text-sky-700 font-bold text-xs">Visit &nearr;</span>
+              </a>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- FOOTER WITH QUICK REFERENCE LINKS -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
+      <span>🦀 <strong>rustdemovectordb</strong> — Educational Rust VectorDB Server &amp; Tailwind/JS Learning Client</span>
+      <div class="flex flex-wrap gap-3">
+        <a href="/docs/how-it-works" target="_blank" class="hover:text-indigo-600">How It Works</a>
+        <a href="/docs/api-reference" target="_blank" class="hover:text-indigo-600">API Docs</a>
+        <a href="/docs/rust-guide" target="_blank" class="hover:text-indigo-600">Rust Guide</a>
+        <a href="https://doc.rust-lang.org/book/" target="_blank" rel="noopener noreferrer" class="hover:text-orange-600">Rust Book &nearr;</a>
+        <a href="https://en.wikipedia.org/wiki/Cosine_similarity" target="_blank" rel="noopener noreferrer" class="hover:text-amber-700">Cosine Math &nearr;</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MIDDLE-SCHOOL EXPLAINER POPUP MODAL -->
+  <div
+    id="explainerModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="modalTitle"
+    onclick="if (event.target === this) closeExplainer()"
+  >
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+      <div class="px-6 py-4 bg-gradient-to-r from-indigo-600 to-indigo-700 text-white flex items-center justify-between gap-3 sticky top-0">
+        <div class="flex items-center gap-2.5">
+          <span id="modalEmoji" class="text-2xl">💡</span>
+          <div>
+            <p class="text-[11px] uppercase tracking-wider font-bold text-indigo-200">Plain-English Concept Guide</p>
+            <h3 id="modalTitle" class="text-lg font-extrabold leading-tight">Concept</h3>
+          </div>
+        </div>
+        <button
+          type="button"
+          onclick="closeExplainer()"
+          class="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 text-white font-bold flex items-center justify-center cursor-pointer"
+          aria-label="Close popup"
+        >
+          &times;
+        </button>
+      </div>
+
+      <div class="p-6 space-y-4 text-sm text-slate-700">
+        <div class="p-4 rounded-xl bg-amber-50 border border-amber-200">
+          <h4 class="text-xs font-extrabold uppercase tracking-wide text-amber-900 mb-1">The Short Version (Middle-School Level)</h4>
+          <p id="modalSummary" class="leading-relaxed text-amber-950"></p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200">
+            <h4 class="text-xs font-extrabold uppercase tracking-wide text-indigo-900 mb-1.5">🏫 School Example</h4>
+            <p id="modalSchool" class="text-xs sm:text-sm leading-relaxed text-indigo-950"></p>
+          </div>
+          <div class="p-4 rounded-xl bg-emerald-50 border border-emerald-200">
+            <h4 class="text-xs font-extrabold uppercase tracking-wide text-emerald-900 mb-1.5">🛒 Grocery Store Example</h4>
+            <p id="modalGrocery" class="text-xs sm:text-sm leading-relaxed text-emerald-950"></p>
+          </div>
+        </div>
+
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200">
+          <h4 class="text-xs font-extrabold uppercase tracking-wide text-slate-700 mb-1">🦀 What Our Rust Server Actually Does</h4>
+          <p id="modalRust" class="text-xs sm:text-sm leading-relaxed text-slate-700"></p>
+        </div>
+
+        <div class="pt-1">
+          <h4 class="text-xs font-extrabold uppercase tracking-wide text-slate-500 mb-2">📚 Reference Links</h4>
+          <div id="modalRefs" class="flex flex-wrap gap-2"></div>
+        </div>
+      </div>
+
+      <div class="px-6 py-3 bg-slate-50 border-t border-slate-200 flex justify-end">
+        <button type="button" onclick="closeExplainer()" class="px-4 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold hover:bg-slate-700 cursor-pointer">
+          Got it!
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <script src="client.js"></script>
+</body>
+</html>
