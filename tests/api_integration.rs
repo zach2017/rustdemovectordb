@@ -72,7 +72,10 @@ async fn health_stats_and_ui_endpoints() {
     let html = String::from_utf8(html_bytes.to_vec()).unwrap();
     assert!(html.contains("rustdemovectordb"));
     assert!(html.contains("cdn.tailwindcss.com"));
-    assert!(html.contains("client.js"));
+    assert!(html.contains("EXPLAINERS"));
+    assert!(html.contains("SCHOOL_GROCERY_DOCS"));
+    assert!(html.contains("<svg"));
+    assert!(!html.contains("src=\"client.js\""));
 
     let client_res = app
         .clone()
@@ -85,31 +88,6 @@ async fn health_stats_and_ui_endpoints() {
         .await
         .unwrap();
     assert_eq!(client_res.status(), StatusCode::OK);
-
-    let js_res = app
-        .clone()
-        .oneshot(
-            Request::builder()
-                .uri("/client.js")
-                .body(Body::empty())
-                .unwrap(),
-        )
-        .await
-        .unwrap();
-    assert_eq!(js_res.status(), StatusCode::OK);
-    assert!(
-        js_res
-            .headers()
-            .get("content-type")
-            .unwrap()
-            .to_str()
-            .unwrap()
-            .contains("javascript")
-    );
-    let js_bytes = js_res.into_body().collect().await.unwrap().to_bytes();
-    let js = String::from_utf8(js_bytes.to_vec()).unwrap();
-    assert!(js.contains("EXPLAINERS"));
-    assert!(js.contains("SCHOOL_GROCERY_DOCS"));
 
     for slug in ["readme", "how-it-works", "api-reference", "rust-guide"] {
         let doc_res = app

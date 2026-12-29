@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
-use axum::http::{StatusCode, header};
+use axum::http::StatusCode;
 use axum::response::{Html, IntoResponse};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
@@ -27,10 +27,8 @@ use crate::models::{
 use crate::qa;
 use crate::store::VectorStore;
 
-/// Embedded interactive Tailwind CSS + JS client served at `GET /ui` and `GET /client`.
+/// Self-contained single-file HTML + Tailwind + JS + SVG client served at `GET /ui` and `GET /client`.
 const PLAYGROUND_HTML: &str = include_str!("../static/index.html");
-/// Embedded JavaScript API client served at `GET /client.js`.
-const PLAYGROUND_JS: &str = include_str!("../static/client.js");
 /// Embedded Markdown reference docs served as readable HTML at `GET /docs/{slug}`.
 const DOC_README: &str = include_str!("../README.md");
 const DOC_HOW_IT_WORKS: &str = include_str!("../docs/HOW_IT_WORKS.md");
@@ -68,7 +66,6 @@ pub fn build_router(state: AppState) -> Router {
         .route("/", get(index_handler))
         .route("/ui", get(ui_handler))
         .route("/client", get(ui_handler))
-        .route("/client.js", get(client_js_handler))
         .route("/docs/{slug}", get(docs_handler))
         .route("/health", get(health_handler))
         .route("/stats", get(stats_handler))
@@ -126,20 +123,9 @@ async fn index_handler() -> Json<Value> {
     }))
 }
 
-/// `GET /ui` and `GET /client` — Interactive Tailwind CSS + JS client playground.
+/// `GET /ui` and `GET /client` — Self-contained single-file Tailwind CSS + JS + SVG client.
 async fn ui_handler() -> Html<&'static str> {
     Html(PLAYGROUND_HTML)
-}
-
-/// `GET /client.js` — JavaScript client bundle for `/ui` and `/client`.
-async fn client_js_handler() -> impl IntoResponse {
-    (
-        [(
-            header::CONTENT_TYPE,
-            "application/javascript; charset=utf-8",
-        )],
-        PLAYGROUND_JS,
-    )
 }
 
 /// `GET /docs/{slug}` — Serves project reference docs cleanly in the browser.

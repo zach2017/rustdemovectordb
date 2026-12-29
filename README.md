@@ -11,7 +11,7 @@ A simple, self-contained **Vector Database HTTP server** written in Rust for sem
 - **Answer questions grounded in loaded docs (`POST /ask`)**: Synthesizes concise extractive answers with source citations, refuses safely when no document meets `min_score` (anti-hallucination), and builds a ready-to-send `rag_prompt` for external LLMs.
 - **Multi-turn chatbot (`POST /chat`)**: Tracks conversation sessions and resolves short follow-up questions (e.g., *"How much does it cost?"* after *"Tell me about the Pro plan."*).
 - **Crash-safe persistence**: Saves the vector store atomically to JSON (`data/vectordb.json`) using temp-file + rename, or runs purely in memory (`DB_PATH=memory`).
-- **Interactive Tailwind CSS & JavaScript learning client**: Open `http://127.0.0.1:3000/client` (or `/ui`) for full **CRUD** (Create, Read + Vector visualizer, Update via `PUT`, Delete), readable result cards with **`{ } Show Raw Results`** toggles, live **"What Just Happened?"** step-by-step narration, reference links, and middle-school explainer popups using school & grocery store examples.
+- **Single-file interactive Tailwind CSS, JS & SVG client**: Open `http://127.0.0.1:3000/client` (or `/ui`) — everything lives in [static/index.html](static/index.html) with full **CRUD** (Create, Read + Vector visualizer, Update via `PUT`, Delete), readable result cards with **`{ } Show Raw Results`** toggles, a live highlighting pipeline SVG + 4 educational SVG flow diagrams, categorized example chat questions, reference links, and middle-school explainer popups using school & grocery store analogies.
 
 ---
 
@@ -98,8 +98,7 @@ curl -X POST http://127.0.0.1:3000/chat \
 | Method & Path | Purpose |
 | --- | --- |
 | `GET /` | Service info & endpoint directory |
-| `GET /ui` / `GET /client` | Interactive Tailwind CSS & JS lab (CRUD, Search, Check, Ask, Chat, Popups) |
-| `GET /client.js` | Browser JavaScript API client powering `/ui` and `/client` |
+| `GET /ui` / `GET /client` | Single-file Tailwind CSS + JS + SVG lab (CRUD, Search, Check, Ask, Chat, Flow Diagrams, Popups) |
 | `GET /docs/{slug}` | Readable local reference docs (`readme`, `how-it-works`, `api-reference`, `rust-guide`) |
 | `GET /health` | Readiness probe with doc count, vector dim, and storage backend |
 | `GET /stats` | Category counts, vector memory footprint, active chat sessions |
@@ -153,8 +152,7 @@ rustdemovectordb/
 │   ├── qa.rs                    # Request checking, extractive Q&A, RAG prompt & chatbot
 │   └── api.rs                   # Axum router, AppState (Arc<RwLock<...>>) & HTTP handlers
 ├── static/
-│   ├── index.html               # Tailwind CSS interactive client served at /ui and /client
-│   └── client.js                # Vanilla JS API client, live explainer & popup guides
+│   └── index.html               # Self-contained single-file HTML/Tailwind/JS/SVG client served at /ui and /client
 ├── tests/
 │   └── api_integration.rs       # End-to-end HTTP integration tests
 ├── examples/

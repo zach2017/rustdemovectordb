@@ -43,7 +43,7 @@ Endpoints that accept `"filter": { ... }` (`/search`, `/check`, `/ask`, `/chat`)
 Returns a JSON directory of all available endpoints and the crate version.
 
 ### `GET /ui` and `GET /client`
-Serves the built-in Tailwind CSS & JavaScript interactive client ([static/index.html](../static/index.html) + [static/client.js](../static/client.js)) with full CRUD controls, readable/raw JSON toggles, live step-by-step narration, reference links, and middle-school explainer popups.
+Serves the self-contained single-file Tailwind CSS, JavaScript, and SVG interactive client ([static/index.html](../static/index.html)) with full CRUD controls, readable/raw JSON toggles, live pipeline + 4 educational SVG flow diagrams, example chat questions, reference links, and middle-school explainer popups.
 
 ### `GET /docs/{slug}`
 Serves formatted HTML views of the repository documentation (`readme`, `how-it-works`, `api-reference`, `rust-guide`).
