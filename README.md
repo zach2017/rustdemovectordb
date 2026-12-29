@@ -100,6 +100,7 @@ curl -X POST http://127.0.0.1:3000/chat \
 | `GET /` | Service info & endpoint directory |
 | `GET /ui` / `GET /client` | Single-file Tailwind CSS + JS + SVG lab (CRUD, Search, Check, Ask, Chat, Flow Diagrams, Popups) |
 | `GET /docs/{slug}` | Readable local reference docs (`readme`, `how-it-works`, `api-reference`, `rust-guide`) |
+| `GET /docs/complete-guide.docx` | Downloadable Microsoft Word Complete Guide & Plain-English Handbook (`.docx`) |
 | `GET /health` | Readiness probe with doc count, vector dim, and storage backend |
 | `GET /stats` | Category counts, vector memory footprint, active chat sessions |
 | `POST /documents` | Create or upsert a single document (auto-embed or custom vector) |
@@ -165,15 +166,17 @@ rustdemovectordb/
 │   ├── test.sh                  # Full suite: fmt, clippy, unit/integration/doc tests
 │   └── run.sh                   # Convenience server launcher (--seed, --memory, --port)
 └── docs/
-    ├── HOW_IT_WORKS.md          # Deep dive into vector DB internals, math & RAG patterns
-    ├── API_REFERENCE.md         # Full HTTP API specification & integration recipes
-    └── RUST_DEVELOPER_GUIDE.md  # Beginner-friendly Rust handbook using this codebase
+    ├── RustDemoVectorDB_Complete_Guide.docx # Full plain-English Microsoft Word handbook
+    ├── HOW_IT_WORKS.md                      # Deep dive into vector DB internals, math & RAG patterns
+    ├── API_REFERENCE.md                     # Full HTTP API specification & integration recipes
+    └── RUST_DEVELOPER_GUIDE.md              # Beginner-friendly Rust handbook using this codebase
 ```
 
 ---
 
 ## Documentation
 
+- **[Complete Word Guide (`docs/RustDemoVectorDB_Complete_Guide.docx`)](docs/RustDemoVectorDB_Complete_Guide.docx)** — Formatted Microsoft Word handbook covering VectorDB basics in plain terms, Pros & Cons, Use Cases, Best Practices, Architecture, Full API Reference, and New Rust Developer Guide.
 - **[How It Works (`docs/HOW_IT_WORKS.md`)](docs/HOW_IT_WORKS.md)** — Understand vector embeddings, cosine similarity, chunking, request checking, grounded Q&A, multi-turn chat, persistence, and scaling to production.
 - **[API Reference (`docs/API_REFERENCE.md`)](docs/API_REFERENCE.md)** — Every endpoint, parameter, response field, error code, and integration snippet.
 - **[New Rust Developer Guide (`docs/RUST_DEVELOPER_GUIDE.md`)](docs/RUST_DEVELOPER_GUIDE.md)** — Learn Rust ownership, borrowing, traits, `Result`/`Option`, async `Arc<RwLock<T>>`, testing, and 5 hands-on exercises directly through this repo.

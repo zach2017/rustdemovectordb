@@ -8,7 +8,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 use axum::extract::{Path, Query, State};
-use axum::http::StatusCode;
+use axum::http::{StatusCode, header};
 use axum::response::{Html, IntoResponse};
 use axum::routing::{delete, get, post};
 use axum::{Json, Router};
@@ -34,6 +34,8 @@ const DOC_README: &str = include_str!("../README.md");
 const DOC_HOW_IT_WORKS: &str = include_str!("../docs/HOW_IT_WORKS.md");
 const DOC_API_REFERENCE: &str = include_str!("../docs/API_REFERENCE.md");
 const DOC_RUST_GUIDE: &str = include_str!("../docs/RUST_DEVELOPER_GUIDE.md");
+/// Embedded Microsoft Word Complete Guide served at `GET /docs/complete-guide.docx`.
+const DOC_COMPLETE_WORD: &[u8] = include_bytes!("../docs/RustDemoVectorDB_Complete_Guide.docx");
 
 /// Shared thread-safe state cloned cheaply into every Axum handler via `Arc`.
 #[derive(Clone)]
@@ -66,6 +68,7 @@ pub fn build_router(state: AppState) -> Router {
         .route("/", get(index_handler))
         .route("/ui", get(ui_handler))
         .route("/client", get(ui_handler))
+        .route("/docs/complete-guide.docx", get(word_guide_handler))
         .route("/docs/{slug}", get(docs_handler))
         .route("/health", get(health_handler))
         .route("/stats", get(stats_handler))
@@ -102,7 +105,8 @@ async fn index_handler() -> Json<Value> {
             "readme": "/docs/readme",
             "how_it_works": "/docs/how-it-works",
             "api_reference": "/docs/api-reference",
-            "rust_guide": "/docs/rust-guide"
+            "rust_guide": "/docs/rust-guide",
+            "complete_word_guide": "/docs/complete-guide.docx"
         },
         "endpoints": {
             "health": "GET /health",
@@ -126,6 +130,23 @@ async fn index_handler() -> Json<Value> {
 /// `GET /ui` and `GET /client` — Self-contained single-file Tailwind CSS + JS + SVG client.
 async fn ui_handler() -> Html<&'static str> {
     Html(PLAYGROUND_HTML)
+}
+
+/// `GET /docs/complete-guide.docx` — Downloads the formatted Microsoft Word Complete Guide.
+async fn word_guide_handler() -> impl IntoResponse {
+    (
+        [
+            (
+                header::CONTENT_TYPE,
+                "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+            ),
+            (
+                header::CONTENT_DISPOSITION,
+                "attachment; filename=\"RustDemoVectorDB_Complete_Guide.docx\"",
+            ),
+        ],
+        DOC_COMPLETE_WORD,
+    )
 }
 
 /// `GET /docs/{slug}` — Serves project reference docs cleanly in the browser.

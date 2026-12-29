@@ -108,6 +108,23 @@ async fn health_stats_and_ui_endpoints() {
         );
     }
 
+    let docx_res = app
+        .clone()
+        .oneshot(
+            Request::builder()
+                .uri("/docs/complete-guide.docx")
+                .body(Body::empty())
+                .unwrap(),
+        )
+        .await
+        .unwrap();
+    assert_eq!(docx_res.status(), StatusCode::OK);
+    let docx_bytes = docx_res.into_body().collect().await.unwrap().to_bytes();
+    assert!(
+        docx_bytes.starts_with(b"PK"),
+        "Word .docx should be a valid ZIP/OOXML archive"
+    );
+
     let (status, doc_missing) = send_json(&app, Method::GET, "/docs/nonexistent", None).await;
     assert_eq!(status, StatusCode::NOT_FOUND);
     assert_eq!(doc_missing["error"]["code"], "NOT_FOUND");
